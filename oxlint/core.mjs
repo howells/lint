@@ -120,6 +120,16 @@ export default defineConfig({
       },
     ],
     "howells/no-runtime-dynamic-imports": "error",
+    // `no-bitwise` exists to catch `&` or `|` typed for `&&` or `||`. In
+    // TypeScript that mistake is already a compile error (TS2447: the operator
+    // is not allowed for boolean types), so the rule only ever reports code
+    // that means its bitwise operators: FNV-1a and other hashes, unsigned
+    // 32-bit folds, and TypeScript's own SymbolFlags. Measured across the
+    // repos on this preset: six suppressed it, by config in example-app and
+    // example-app, as a legacy warning in example-app, and inline in
+    // example-app, example-app, example-app and example-app scripts. Every inline
+    // suppression was a hash or a TypeScript flags mask.
+    "no-bitwise": "off",
     "no-restricted-properties": [
       "error",
       {
