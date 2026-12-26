@@ -76,19 +76,6 @@ test("React Doctor framework rules land in the preset that owns the framework", 
 // Ultracite requires named components to be arrow functions. Next.js mandates a
 // default export per route file and writes it as a function declaration, so the
 // Next preset takes the looser position and the React preset keeps upstream's.
-test("only the Next preset admits the function-declaration component form", () => {
-  const reactSetting =
-    resolvedRules(react)["react/function-component-definition"];
-  const nextSetting =
-    resolvedRules(next)["react/function-component-definition"];
-
-  assert.deepEqual(reactSetting?.[1]?.namedComponents, "arrow-function");
-  assert.deepEqual(nextSetting?.[1]?.namedComponents, [
-    "arrow-function",
-    "function-declaration",
-  ]);
-});
-
 test("React preset rejects generic component suffixes", async () => {
   const root = await makeFixtureRoot();
 
@@ -249,8 +236,7 @@ test("React and Next lanes accept the casing their frameworks require", async ()
       "src/widget.tsx",
       "export function Widget() {\n  return <main />;\n}\n"
     );
-    // The shape real route pages are written in, and the one the Next preset
-    // deliberately re-allows via react/function-component-definition.
+    // The shape real route pages are written in.
     await writeFixture(
       root,
       "src/app/firms/page.tsx",
@@ -307,8 +293,7 @@ test("Next preset keeps the framework's default-export page shape writable", asy
     const result = await runOxlint(root);
 
     assert.equal(
-      diagnosticsForRule(result.stdout, "react(function-component-definition)")
-        .length,
+      diagnosticsForRule(result.stdout, "eslint(func-style)").length,
       0
     );
     // The Next.js React Doctor rules still have to be reaching the preset.

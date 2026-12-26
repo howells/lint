@@ -90,10 +90,10 @@ test("still fails on a genuine unfixable lint error", async () => {
 // applies to a test file lands in a commit nobody reads. 3.3.4 turned two
 // assertion-rewriting Vitest rules off after that happened; 3.3.5 excludes the
 // whole file class instead, because the risk belongs to the file rather than
-// the rule. `no-useless-escape` carries a safe fix under Oxlint's defaults, so
+// the rule. `no-useless-spread` carries a safe fix under Oxlint's defaults, so
 // it is applied in `src.mjs` and only reported in `src.test.mjs`.
 test("reports a fixable finding in a test file without rewriting it", async () => {
-  const testSource = 'const pattern = "a\\/b";\n\nexport { pattern };\n';
+  const testSource = "const copy = new Set([...[1, 2]]);\n\nexport { copy };\n";
   const result = await runFix(
     {
       "src.mjs": testSource,
@@ -103,24 +103,24 @@ test("reports a fixable finding in a test file without rewriting it", async () =
   );
 
   assert.equal(result.contents["src.test.mjs"], testSource);
-  assert.match(result.output, /src\.test\.mjs.+no-useless-escape/su);
+  assert.match(result.output, /src\.test\.mjs.+no-useless-spread/su);
   assert.equal(
     result.contents["src.mjs"],
-    'const pattern = "a/b";\n\nexport { pattern };\n'
+    "const copy = new Set([1, 2]);\n\nexport { copy };\n"
   );
 });
 
 // Blank lines cannot change what an assertion asserts, so the whitespace-only
 // rules in `oxlint/test-whitespace.mjs` are fixed in test files too. The
-// escape beside them stays as written.
+// spread beside them stays as written.
 test("fixes readable spacing in a test file and nothing else", async () => {
   const testSource =
-    'const pattern = "a\\/b";\nif (pattern) {\n  console.log(pattern);\n}\nexport { pattern };\n';
+    "const copy = new Set([...[1, 2]]);\nif (copy.size) {\n  console.log(copy);\n}\nexport { copy };\n";
   const result = await runFix({ "src.test.mjs": testSource }, ["."]);
 
   assert.equal(
     result.contents["src.test.mjs"],
-    'const pattern = "a\\/b";\n\nif (pattern) {\n  console.log(pattern);\n}\n\nexport { pattern };\n'
+    "const copy = new Set([...[1, 2]]);\n\nif (copy.size) {\n  console.log(copy);\n}\n\nexport { copy };\n"
   );
-  assert.match(result.output, /src\.test\.mjs.+no-useless-escape/su);
+  assert.match(result.output, /src\.test\.mjs.+no-useless-spread/su);
 });

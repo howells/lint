@@ -18,9 +18,14 @@ pnpm add -D @howells/lint
 import next from "@howells/lint/oxlint/next";
 
 export default {
+  env: next.env,
   extends: [next],
 };
 ```
+
+Oxlint doesn't inherit `env` through `extends`, so name it from the preset you extend.
+
+Every file is limited to 600 lines, not counting blank lines and comments. Split a file that passes it by what its parts do.
 
 `oxfmt.config.ts`:
 
@@ -51,6 +56,7 @@ import next from "@howells/lint/oxlint/next";
 
 export default {
   ...createNextFeatureBoundaryConfig(import.meta.dirname),
+  env: next.env,
   extends: [next],
 };
 ```

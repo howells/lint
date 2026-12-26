@@ -14,6 +14,7 @@ import { ultraciteReactDoctor } from "./ultracite-js-plugins.mjs";
 // in core because every rule it loads reads JSX. A consumer adds the
 // design-system rules itself; see `./shadcn.mjs`.
 export default defineConfig({
+  env: core.env,
   extends: [core, ultraciteReact, ultraciteReactDoctor, shadcn],
   rules: {
     "howells/no-generic-component-suffix": "error",

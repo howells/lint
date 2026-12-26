@@ -1,6 +1,6 @@
 {
   "name": "@howells/lint",
-  "version": "4.0.1",
+  "version": "4.1.0",
   "description": "Pinned Oxlint/Oxfmt, Ultracite, and React Doctor presets for Howells projects.",
   "keywords": [],
   "homepage": "https://github.com/howells/lint#readme",
@@ -82,28 +82,28 @@
     "test": "node --test \"test/**/*.test.mjs\""
   },
   "dependencies": {
-    "@boundaries/config": "1.0.0",
-    "@boundaries/elements": "3.3.1",
-    "@boundaries/policies": "1.0.0",
+    "@boundaries/config": "1.0.3",
+    "@boundaries/elements": "3.3.4",
+    "@boundaries/policies": "1.1.0",
     "@gdp-ts/core": "0.1.0",
     "@manypkg/cli": "0.25.1",
     "chalk": "4.1.2",
     "cn": "0.4.0",
     "eslint-import-resolver-node": "0.3.9",
     "eslint-module-utils": "2.14.0",
-    "globals": "17.14.0",
-    "oxc-parser": "0.157.0",
-    "oxc-resolver": "11.24.2",
-    "oxfmt": "0.76.0",
-    "oxlint": "1.91.0",
-    "oxlint-plugin-react-doctor": "0.9.22",
-    "oxlint-tsgolint": "7.0.2005",
+    "globals": "17.15.1",
+    "oxc-parser": "0.164.0",
+    "oxc-resolver": "11.25.1",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "oxlint-plugin-react-doctor": "0.9.23",
+    "oxlint-tsgolint": "7.1.2000",
     "stable-hash-x": "0.1.1",
-    "ultracite": "8.1.1"
+    "ultracite": "8.4.2"
   },
   "devDependencies": {
     "@howells/husky": "^0.3.0",
-    "lint-staged": "^17.6.0"
+    "lint-staged": "^17.7.1"
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx,json,jsonc,css,md,mdx}": "node bin/howells-oxfmt.mjs --write"

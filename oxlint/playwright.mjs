@@ -17,16 +17,9 @@ const { "no-empty-pattern": _noEmptyPattern, ...recommendedPlaywrightRules } =
 // and `__tests__`, which is how Playwright specs are named under either
 // convention, and they are then reading a runner that is not there.
 //
-// `vitest/prefer-importing-vitest-globals` is the one that bites in practice.
-// It matches on the *names* `expect` and `test` rather than on the import
-// source, so it fires on a correctly imported Playwright `expect` and no call
-// site can satisfy it — aliasing both imports silences it but blinds
-// `sonarjs/no-empty-test-file`, which then reports the spec has no tests, which
-// is a worse finding than the one it bought off.
-// `vitest/consistent-test-filename` is the second: it demands `.spec.ts` be
-// renamed to `.test.ts`. Playwright's own default `testMatch` accepts both, so
-// this only conflicts in a repo whose config pins `.spec.ts` by name — real
-// where it happens, and not the reason this exemption exists.
+// `vitest/consistent-test-filename` is the one that bites in practice: it
+// demands `.spec.ts` be renamed to `.test.ts`, which a repo whose Playwright
+// config pins `.spec.ts` by name cannot do.
 //
 // This is a 2.0.0 regression, not an old defect. Before `df13eef` the core
 // preset put `vitest` in its top-level `plugins` and named the rules at top
@@ -83,6 +76,7 @@ export const playwrightOverride = (files) => ({
 });
 
 export default defineConfig({
+  env: core.env,
   extends: [core],
   jsPlugins: playwrightJsPlugins,
   // Standalone use: a dedicated E2E package has no Vitest tests, so the same

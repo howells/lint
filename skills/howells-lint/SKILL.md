@@ -39,9 +39,12 @@ Minimal config:
 import next from "@howells/lint/oxlint/next";
 
 export default {
+  env: next.env,
   extends: [next],
 };
 ```
+
+Oxlint doesn't inherit `env` through `extends`, so a config without that line misses browser globals.
 
 The `howells-*` bins pass the preset's ignore list (build output, generated files, lockfiles) to Oxlint themselves. A config that sets `ignorePatterns` owns the whole list instead: spread `ignorePatterns` from `@howells/lint/oxlint/core` into it, and re-include source that lives in a `build/` or `out/` directory with a `!` entry.
 
@@ -56,8 +59,9 @@ The `howells-*` bins pass the preset's ignore list (build output, generated file
 
 Expect tens of thousands of findings in a repo that has never had the preset.
 
-1. Fix by rule, with a codemod (ts-morph) per rule, one commit and one typecheck-plus-test run per rule. Order by count. Rules whose autofix changes behaviour and must be checked against the test suite: `sort-keys`, `unicorn/no-useless-undefined`, `typescript/consistent-type-definitions`, `unicorn/catch-error-name`, `typescript/no-unnecessary-type-assertion`, `typescript/promise-function-async`, `new-cap`, `vitest/prefer-strict-equal`, `vitest/prefer-called-with`, `vitest/prefer-describe-function-title`, `vitest/prefer-import-in-mock`.
-2. Rules that need a human sentence per site burn down as files are touched: `anti-slop/require-safety-comment-for-type-assertion`, `typescript/strict-boolean-expressions`.
+1. Fix by rule, with a codemod (ts-morph) per rule, one commit and one typecheck-plus-test run per rule. Order by count. Rules whose autofix changes behaviour and must be checked against the test suite: `sort-vars`, `unicorn/no-useless-undefined`, `typescript/consistent-type-definitions`, `unicorn/catch-error-name`, `typescript/no-unnecessary-type-assertion`, `typescript/promise-function-async`, `new-cap`, `vitest/prefer-strict-equal`, `vitest/prefer-called-with`, `vitest/prefer-describe-function-title`, `vitest/prefer-import-in-mock`.
+2. `max-lines` stops a file at 600 lines, not counting blank lines and comments. Split by what the parts do, into files that each have one job; don't cut a file in half to get under the number, and don't leave a file that only re-exports. Check that every top-level piece still exists afterwards.
+3. Rules that need a human sentence per site burn down as files are touched: `anti-slop/require-safety-comment-for-type-assertion`, `typescript/strict-boolean-expressions`.
 
 ## Scripts
 

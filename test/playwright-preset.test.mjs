@@ -69,9 +69,9 @@ const playwrightLaneSources = {
   "e2e/aliased-test.spec.ts":
     'import { expect, test as pwTest } from "@playwright/test";\n\npwTest("test aliased", async ({ page }) => {\n  await page.goto("/");\n  await expect(page.locator("h1")).toBeVisible();\n});\n',
   // Naming is not the subject. Ultracite's globs cover `.test.*` as well, so a
-  // project whose Playwright specs are named `.test.ts` draws
-  // `prefer-importing-vitest-globals` exactly the same way and has to be
-  // exempted too — it just never sees `consistent-test-filename`.
+  // project whose Playwright specs are named `.test.ts` draws the other Vitest
+  // rules and has to be exempted too - it just never sees
+  // `consistent-test-filename`.
   "e2e/external.test.ts":
     'import { expect, test } from "@playwright/test";\n\ntest("external", async ({ page }) => {\n  await page.goto("/");\n  await expect(page.locator("h1")).toBeVisible();\n});\n',
   // The Playwright lane has to stay live for the zero-Vitest assertion to mean
@@ -143,12 +143,6 @@ test("the Vitest rules survive an override that omits the vitest plugin", async 
       diagnosticsForRule(result.stdout, "vitest(consistent-test-filename)")
         .length > 0
     );
-    assert.ok(
-      diagnosticsForRule(
-        result.stdout,
-        "vitest(prefer-importing-vitest-globals)"
-      ).length > 0
-    );
   } finally {
     await rm(root, { force: true, recursive: true });
   }
@@ -214,13 +208,6 @@ test("the core lane still carries the Vitest rules", async () => {
 
     const result = await runOxlint(root, ["e2e", "src"]);
 
-    assert.equal(
-      diagnosticsForRule(
-        result.stdout,
-        "vitest(prefer-importing-vitest-globals)"
-      ).length,
-      1
-    );
     assert.equal(
       diagnosticsForRule(result.stdout, "vitest(consistent-test-filename)")
         .length,

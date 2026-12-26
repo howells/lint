@@ -33,6 +33,44 @@ test("core preset enables type-aware linting", async () => {
   assert.equal(core.options?.typeAware, true);
 });
 
+// Oxlint does not inherit `env` through `extends`, so a consumer names it from
+// the preset it extends. Without it the rules that look for browser globals
+// pass `setTimeout("code")`.
+test("every app preset exports the env a consumer has to name itself", async () => {
+  for (const preset of [core, react, next, playwright]) {
+    assert.deepEqual(preset.env, { browser: true });
+  }
+});
+
+test("core reports a file over 600 lines, not counting blank lines and comments", async () => {
+  const root = await makeFixtureRoot();
+  const statements = (count) =>
+    Array.from({ length: count }, (_, index) => `export const n${index} = 1;`);
+  const spaced = (lines) =>
+    lines.flatMap((line) => ["// a note", line, ""]).join("\n");
+
+  try {
+    await writeFixture(
+      root,
+      "oxlint.config.mjs",
+      `import core from "${corePresetUrl}";\nexport default { extends: [core] };\n`
+    );
+    await writeFixture(root, "src/at-limit.ts", spaced(statements(600)));
+    await writeFixture(root, "src/over-limit.ts", spaced(statements(601)));
+    await writeFixture(root, "src/over-limit.test.ts", spaced(statements(601)));
+
+    const result = await runOxlint(root);
+    const files = diagnosticsForRule(result.stdout, "eslint(max-lines)").map(
+      (diagnostic) => path.basename(diagnostic.filename)
+    );
+
+    assert.equal(result.status, 1);
+    assert.deepEqual(files.sort(), ["over-limit.test.ts", "over-limit.ts"]);
+  } finally {
+    await rm(root, { force: true, recursive: true });
+  }
+});
+
 test("core enables GDP by default and rejects proof creation and assertions outside trusted modules", async () => {
   const root = await makeFixtureRoot();
 
@@ -633,11 +671,9 @@ test("core preset reports anti-slop and Vitest findings on real files", async ()
 // RUL-244. Ultracite scopes its Vitest rules to `*.test.*`, `*.spec.*` and
 // `__tests__` through an override, and a Playwright spec matches. The rules
 // then lint against a runner that is not there:
-// `vitest/prefer-importing-vitest-globals` matches the names `expect` and
-// `test` rather than the import source, and `vitest/consistent-test-filename`
-// demands the rename that Playwright's own project matching forbids. Neither
-// is fixable at the call site, so the overlay owes the lane the exemption
-// rather than leaving each consumer to write suppressions.
+// `vitest/consistent-test-filename` demands the rename that Playwright's own
+// project matching forbids. No call site can fix that, so the overlay owes the
+// lane the exemption rather than leaving each consumer to write suppressions.
 
 const MANIFEST_READING_RULES = [
   "sonarjs/no-default-utility-imports",

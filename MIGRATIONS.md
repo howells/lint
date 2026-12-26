@@ -2,6 +2,15 @@
 
 Use these notes when replacing an existing ESLint, Prettier, Biome, or ad hoc Oxlint/Oxfmt setup with `@howells/lint`.
 
+## 4.1.0: files stop at 600 lines, on Ultracite 8.4
+
+- `max-lines` is an error at 600 again, not counting blank lines and comments, in every preset and in test files. Split a longer file by what its parts do. A file that has to stay whole takes `/* oxlint-disable max-lines -- <reason> */` at its top. Delete a `max-lines` entry of your own that says the same.
+- Add `env` from the preset you extend to each `oxlint.config.ts`: `env: next.env`. Oxlint does not inherit it, and without it `no-implied-eval` and `no-eval` miss calls through browser globals.
+- `sort-keys` is off. Its fix could reorder keys that a program reads in order. Delete disable comments for it.
+- The type-aware rules that untyped code cannot pass (`typescript/no-unsafe-*`, `typescript/strict-boolean-expressions` and others) no longer report in `.js`, `.jsx`, `.cjs` and `.mjs` files.
+- `react/function-component-definition` is off everywhere, and the Next preset no longer re-enables it. `func-style` still asks for arrow functions and leaves `export default function Page()` alone. Delete disable comments for it.
+- A `catch` with no parameter that throws a new error now reports. Name the caught error and pass it on: `throw new Error("Invalid JSON", { cause: error })`.
+
 ## 4.0.1: exhaustive switches return from their cases
 
 Core turns `typescript/consistent-return` off. A function over a closed union can return from every case of a switch with no `default`. Delete disable comments and dead `default` branches added to satisfy both rules.

@@ -1,5 +1,5 @@
 /*
- * Vendored from eslint-plugin-playwright 2.12.2 (MIT, see LICENSE beside
+ * Vendored from eslint-plugin-playwright 2.12.3 (MIT, see LICENSE beside
  * this file). Oxlint runs it through its JS-plugin bridge. The published
  * package declares ESLint as a required peer, which pnpm installs in every
  * consumer; this copy needs only `globals`, so nothing installs ESLint.
@@ -108,7 +108,11 @@ var isSupportedAccessor = (node, value) =>
 var Chain = class {
   #nodes = null;
   #leaves = /* @__PURE__ */ new WeakSet();
-  constructor(node) {
+  #top;
+  #isTestExtend;
+  constructor(node, isTestExtend) {
+    this.#top = node;
+    this.#isTestExtend = isTestExtend;
     this.#nodes = this.#buildChain(node);
   }
   isLeaf(node) {
@@ -133,6 +137,13 @@ var Chain = class {
           this.#buildChain(node.property, insideCall)
         );
       case "CallExpression":
+        if (
+          node !== this.#top &&
+          node.callee.type === "MemberExpression" &&
+          this.#isTestExtend(node)
+        ) {
+          return this.#buildChain(node.callee.object);
+        }
         return this.#buildChain(node.callee, true);
       default:
         return null;
@@ -289,6 +300,9 @@ function isTestExtendCall(context, node) {
     return false;
   }
   const object = node.callee.object;
+  if (object.type === "CallExpression") {
+    return isTestExtendCall(context, object);
+  }
   if (object.type === "Identifier") {
     const resolved = resolveToPlaywrightFn(context, object);
     if ((resolved?.original ?? resolved?.local) === "test") {
@@ -302,7 +316,7 @@ function isTestExtendCall(context, node) {
   return false;
 }
 function parse(context, node) {
-  const chain = new Chain(node);
+  const chain = new Chain(node, (call) => isTestExtendCall(context, call));
   if (!chain.nodes?.length) {
     return null;
   }

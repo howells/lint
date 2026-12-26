@@ -46,7 +46,7 @@ const walk = (d, depth) => {
 walk(repo, 0);
 const rel = (p) => relative(repo, p) || ".";
 const tpl = (preset) =>
-  `import ${preset} from "@howells/lint/oxlint/${preset}";\n\nexport default {\n  extends: [${preset}],\n};\n`;
+  `import ${preset} from "@howells/lint/oxlint/${preset}";\n\nexport default {\n  env: ${preset}.env,\n  extends: [${preset}],\n};\n`;
 
 // 1. catalog + deps
 const wsy = join(repo, "pnpm-workspace.yaml");
@@ -149,6 +149,8 @@ for (const d of pkgDirs) {
     const src = readFileSync(join(d, ts), "utf8");
     if (!/@howells\/lint/.test(src))
       console.log(`REVIEW ${rel(d)}/${ts}: does not import @howells/lint`);
+    if (!/\benv\b/.test(src))
+      console.log(`REVIEW ${rel(d)}/${ts}: add env from the preset it extends`);
   }
   for (const b of bad) {
     const from = join(d, b);

@@ -8,22 +8,10 @@ import { ultraciteNextReactDoctor } from "./ultracite-js-plugins.mjs";
 // Next JS-plugin preset; everything else comes from react + Ultracite's Next
 // preset. This preset only adds the Howells-specific page policy on top.
 export default defineConfig({
+  env: react.env,
   extends: [react, ultraciteNext, ultraciteNextReactDoctor],
   rules: {
     "howells/no-single-client-component-page": "error",
-    // Ultracite 7.10.0 requires named components to be arrow functions. Next.js
-    // mandates a default export for every page, layout, and error boundary, and
-    // its own generators write that export as `export default function Page()`,
-    // which the arrow-only form rejects. Allowing the declaration form back is
-    // narrower than it looks: core's `func-style` still rejects named function
-    // declarations that are not default exports, so this frees the shape the
-    // framework requires and nothing else.
-    "react/function-component-definition": [
-      "error",
-      {
-        namedComponents: ["arrow-function", "function-declaration"],
-      },
-    ],
     // React Doctor 0.9.x rewrote its port of the react-refresh rule with a
     // stripped-down default: no framework detection, no route-file awareness.
     // Upstream restores the old behaviour through

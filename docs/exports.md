@@ -25,6 +25,9 @@ Every Oxlint preset enforces the Howells workspace convention: apps under `apps/
 
 ## Preset composition rules
 
+- Core sets `max-lines` to 600 at `error`, not counting blank lines and comments, in source and test files alike. React, Next and Playwright inherit it. It is the one size limit; Ultracite leaves them all off. A file that has to be longer, such as a data table, takes `/* oxlint-disable max-lines -- <reason> */` at its top.
+- Each app preset exports `env`. Oxlint does not inherit it through `extends`, so a consumer config names it: `env: core.env`. Without it `no-implied-eval` and `no-eval` miss calls through browser globals.
+- Core follows Ultracite in turning off, for `.js`, `.jsx`, `.cjs` and `.mjs` files, the type-aware rules that only typed code can pass.
 - Core takes `unicorn/no-array-method-this-argument` as Ultracite ships it. A Node `Readable.from(...).map(fn, { concurrency })` call reports, because the rule cannot tell a stream operator's options from an array `thisArg`; that line takes a disable comment with a reason.
 - Core enables `howells/no-runtime-dynamic-imports` with `{ allowLocalModules: true }`, inherited by React, Next and standalone Playwright. The plugin default is false. With the option on, `import("./chunk.ts")` is allowed when the specifier is a plain string literal starting `./` or `../` and the call has no second argument. Package names, `node:` builtins, `#` aliases, templates and computed specifiers report. The check is syntactic: it does not read the target file. Test files are exempt. Neither mode offers fixes.
 - Core permits callback-to-Promise constructors, inherited by React, Next and standalone Playwright. `promise/avoid-new` is opt-in because `Promise.withResolvers` is unavailable in some supported browsers. Executor-safety and other Promise correctness checks remain enabled; see the [3.10.0 adoption notes](../MIGRATIONS.md).

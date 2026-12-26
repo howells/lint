@@ -17,6 +17,9 @@ export { ignorePatterns };
 // one produces the input of the other. Nothing after core turns them back on,
 // so this position holds for the React and Next lanes too.
 export default defineConfig({
+  // Oxlint does not inherit `env` through `extends`, so every preset states it
+  // for a consumer to name in its own config: `env: core.env`.
+  env: ultraciteCore.env,
   extends: [ultraciteCore, ultraciteVitest, gdp, ultraciteAntiSlop],
   ignorePatterns,
   jsPlugins: howellsJsPlugins,
@@ -69,6 +72,16 @@ export default defineConfig({
     // Follow xo: typed exhaustiveness handles unions and open types together.
     // https://github.com/xojs/eslint-config-xo-typescript/blob/main/index.js
     "default-case": "off",
+    // The one size limit here, and the one place core is stricter than
+    // Ultracite, which leaves every size limit off. A file past this length is
+    // doing several jobs, and an agent has to read all of it to change one.
+    // Functions and statements stay unlimited: `complexity` already reports a
+    // function that is hard to follow, and a long flat one is not. Blank lines
+    // and comments are free, so spacing and explaining code never cost a split.
+    "max-lines": [
+      "error",
+      { max: 600, skipBlankLines: true, skipComments: true },
+    ],
     // The native fix rewrites `fileURLToPath(import.meta.url)` to
     // `import.meta.filename`, which bundlers leave undefined.
     "unicorn/prefer-import-meta-properties": "off",

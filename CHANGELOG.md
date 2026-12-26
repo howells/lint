@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.1.0 - 2026-12-26
+
+### Added
+
+- `max-lines` is back in core at `error`: 600 lines, not counting blank lines and comments, in source and test files. 4.0.0 removed it along with the two function-length limits to match Ultracite, which left consumers with nothing that stops a file growing. The function limits stay off; `complexity` covers a function that is hard to follow.
+- Core, React, Next and Playwright export `env`. Oxlint does not inherit it through `extends`, so a consumer config names it: `env: next.env`. Ultracite recommends the same for its own presets.
+
+### Changed
+
+- Ultracite 8.4.2, Oxlint 1.99.0, Oxfmt 0.84.0, `oxlint-tsgolint` 7.1.2000 (type-aware rules on TypeScript 7.1), `oxlint-plugin-react-doctor` 0.9.23, `oxc-parser` 0.164.0, `oxc-resolver` 11.25.1 and `globals` 17.15.1. The vendored `eslint-plugin-playwright` moves to 2.12.3 and `eslint-plugin-boundaries` to 7.4.5.
+- Consumers inherit Ultracite's changes as it ships them. Off: `sort-keys`, `no-negated-condition` (its Unicorn twin stays), `react/function-component-definition`, `vitest/prefer-importing-vitest-globals`, and the type-aware rules that untyped code cannot pass, in JavaScript files only. On or stricter: `preserve-caught-error` reports a `catch` with no parameter that throws a new error, and three more JSDoc rules. Unused names starting with an underscore are allowed.
+
+### Removed
+
+- The Next preset's own `react/function-component-definition` setting, now that Ultracite leaves the rule off.
+
 ## 4.0.1 - 2026-11-22
 
 ### Fixed
