@@ -10,6 +10,7 @@ import next from "../oxlint/next.mjs";
 import playwright from "../oxlint/playwright.mjs";
 import react from "../oxlint/react.mjs";
 import shadcn from "../oxlint/shadcn.mjs";
+import three from "../oxlint/three.mjs";
 import {
   corePresetUrl,
   diagnosticsForRule,
@@ -210,6 +211,7 @@ test("every Oxlint preset puts the policy plugin in scope", () => {
     ["playwright", playwright],
     ["react", react],
     ["shadcn", shadcn],
+    ["three", three],
   ]) {
     assert.ok(
       resolvedJsPluginNames(preset).includes("howells"),

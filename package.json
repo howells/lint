@@ -1,6 +1,6 @@
 {
   "name": "@howells/lint",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Pinned Oxlint/Oxfmt, Ultracite, and React Doctor presets for Howells projects.",
   "keywords": [],
   "homepage": "https://github.com/howells/lint#readme",
@@ -70,6 +70,10 @@
     "./oxlint/shadcn": {
       "types": "./oxlint/shadcn.d.mts",
       "default": "./oxlint/shadcn.mjs"
+    },
+    "./oxlint/three": {
+      "types": "./oxlint/three.d.mts",
+      "default": "./oxlint/three.mjs"
     }
   },
   "publishConfig": {

@@ -9,6 +9,7 @@
 - `/oxlint/boundaries` - the workspace boundary rule alone, for configs that can't extend a standard preset.
 - `/oxlint/react-doctor-rules` - the React Doctor rule sets, for composing a config by hand.
 - `/oxlint/shadcn` - the shadcn plugin and `componentSourceOverride`.
+- `/oxlint/three` - React Doctor's Three.js and WebGL rules, for a project that uses Three.js without React: `extends: [core, three]`. They catch GPU memory that is never freed, work repeated every frame, and shader code GLSL leaves undefined. React and Next include them.
 - `/oxlint/gdp` - Ultracite's authorization-proof rules as a standalone export for custom configs; included by core, React, Next and standalone Playwright.
 
 `@howells/lint/oxlint/core` also exports `ignorePatterns`, a `string[]` containing Ultracite's exclusions and generated-file patterns. The `howells-*` bins pass it to Oxlint when the root config has no `ignorePatterns` key, so a consumer config needs no entry for it. A config that sets `ignorePatterns` owns the list and should spread this export into it. Oxlint does not read `ignorePatterns` through `extends`, so a tool that runs Oxlint without the bins (an editor extension, bare `oxlint`) only sees the list if the root config spreads it: `ignorePatterns: [...ignorePatterns]`.

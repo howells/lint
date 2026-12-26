@@ -26,6 +26,7 @@ Before renaming or deleting any lint or format config, search the repo for its f
    - `@howells/lint/oxlint/react` when `react` is a dependency
    - `@howells/lint/oxlint/next` when `next` is a dependency
    - `@howells/lint/oxlint/playwright` as an overlay for E2E specs
+   - `@howells/lint/oxlint/three` as well as `core` for Three.js without React
 
    In a monorepo the root gets `core` for its scripts and each app or package gets its own.
 

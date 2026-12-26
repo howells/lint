@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.0 - 2026-12-26
+
+### Added
+
+- `@howells/lint/oxlint/three`: React Doctor's 45 Three.js and WebGL rules for projects without React. Extend it after core. They were only reachable through the React preset. On its first project it found six shader calls to `smoothstep` with the edges reversed, which GLSL leaves undefined.
+
 ## 4.1.0 - 2026-12-26
 
 ### Added

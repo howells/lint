@@ -10,6 +10,7 @@ import next from "../oxlint/next.mjs";
 import playwright from "../oxlint/playwright.mjs";
 import react from "../oxlint/react.mjs";
 import shadcn from "../oxlint/shadcn.mjs";
+import three from "../oxlint/three.mjs";
 import {
   corePresetUrl,
   diagnosticsForRule,
@@ -24,6 +25,7 @@ import {
   resolvedRules,
   ruleNamesWithPrefix,
   runOxlint,
+  threePresetUrl,
   tsgolintPath,
   writeFixture,
   writeTypedFixtureConfig,
@@ -66,6 +68,54 @@ test("core reports a file over 600 lines, not counting blank lines and comments"
 
     assert.equal(result.status, 1);
     assert.deepEqual(files.sort(), ["over-limit.test.ts", "over-limit.ts"]);
+  } finally {
+    await rm(root, { force: true, recursive: true });
+  }
+});
+
+test("the three preset reads shaders and render loops in a project without React", async () => {
+  const root = await makeFixtureRoot();
+
+  try {
+    await writeFixture(
+      root,
+      "oxlint.config.mjs",
+      `import core from "${corePresetUrl}";\nimport three from "${threePresetUrl}";\nexport default { extends: [core, three] };\n`
+    );
+    await writeFixture(
+      root,
+      "src/fog.js",
+      [
+        'import { ShaderMaterial, Vector3, WebGLRenderer } from "three";',
+        "",
+        "export const fog = new ShaderMaterial({",
+        "  fragmentShader: `varying float d; void main() { gl_FragColor = vec4(smoothstep(1., .3, d)); }`,",
+        "});",
+        "",
+        "export const run = (scene, camera) => {",
+        "  const renderer = new WebGLRenderer();",
+        "",
+        "  renderer.setAnimationLoop(() => {",
+        "    scene.position.copy(new Vector3());",
+        "    renderer.render(scene, camera);",
+        "  });",
+        "};",
+        "",
+      ].join("\n")
+    );
+
+    const { stdout } = await runOxlint(root);
+
+    for (const rule of [
+      "three-shader-no-invalid-smoothstep-edges",
+      "three-no-new-in-animation-loop",
+    ]) {
+      assert.equal(
+        diagnosticsForRule(stdout, `react-doctor(${rule})`).length,
+        1,
+        rule
+      );
+    }
   } finally {
     await rm(root, { force: true, recursive: true });
   }
@@ -692,6 +742,7 @@ test("no preset loads a manifest-reading plugin", () => {
     ["playwright", playwright],
     ["react", react],
     ["shadcn", shadcn],
+    ["three", three],
   ]) {
     assert.ok(
       !resolvedJsPluginNames(preset).includes("sonarjs"),

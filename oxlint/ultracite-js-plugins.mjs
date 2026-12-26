@@ -33,6 +33,17 @@ export const ultraciteReactDoctor = defineConfig({
   },
 });
 
+// The rules about Three.js itself: GPU memory that is never freed, work repeated
+// every frame, and shader code whose result GLSL leaves undefined. They read
+// calls and shader strings, not JSX, so they work in a project with no React.
+// The React lane has them already, through the preset above.
+export const ultraciteThree = defineConfig({
+  jsPlugins: pluginsNamed(ultraciteJsPlugins, "react-doctor"),
+  rules: rulesNamed(ultraciteJsPlugins, (ruleName) =>
+    /^react-doctor\/(?:three|webgl)-/u.test(ruleName)
+  ),
+});
+
 // The `react-doctor/nextjs-*` rules, which 7.10.0 moved into their own opt-in
 // preset. They belong to the Next preset alone: outside Next.js they reject
 // plain `<img>`, `<a>`, and `<script>` in favor of imports that do not exist.

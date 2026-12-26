@@ -30,6 +30,10 @@ export const playwrightPresetUrl = pathToFileURL(
   path.join(repoRoot, "oxlint", "playwright.mjs")
 ).href;
 
+export const threePresetUrl = pathToFileURL(
+  path.join(repoRoot, "oxlint", "three.mjs")
+).href;
+
 export const shadcnPresetUrl = pathToFileURL(
   path.join(repoRoot, "oxlint", "shadcn.mjs")
 ).href;
