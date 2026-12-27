@@ -639,7 +639,7 @@ test("core preset carries anti-slop and the Vitest rules", () => {
 // autofixes that change what a test asserts: `toBe(true)` fails on "yes" and on
 // 1, `toBeTruthy()` passes both. Because `howells-fix` runs from a pre-commit
 // hook in every consumer, the rewrite lands in a commit nobody reviewed — 276
-// assertions in example-app, 121 in motif, one of which broke an env test.
+// assertions in one repo, 121 in motif, one of which broke an env test.
 //
 // This asserts the fixer's output, not the rule table, because severity does
 // not stop a fix: motif had both rules at "warn" and its tests were rewritten
