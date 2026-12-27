@@ -7,6 +7,8 @@ description: "Put a repo on @howells/lint so the preset actually loads. Use for 
 
 Put a repo on `@howells/lint` so the preset actually loads, and keep it that way. The package is the policy; this skill is the setup and the checks the package cannot make for you.
 
+The package pins [Ultracite](https://www.ultracite.ai) and adds house rules. For a repo that doesn't want those rules, use Ultracite directly (`npx ultracite@latest init`) and stop here.
+
 State at the start that you are using the `howells-lint` skill.
 
 ## The trap this exists for

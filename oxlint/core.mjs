@@ -46,7 +46,7 @@ export default defineConfig({
         // The autofix turns `toBe(true)` into `toBeTruthy()`, which also
         // passes "yes" and 1. Oxlint classes the fix as safe, so `--fix`
         // applies it at any severity; off is the only way to keep the exact
-        // assertion. Measured: 276 assertions rewritten in example-app, 121 in
+        // assertion. Measured: 276 assertions rewritten in one repo, 121 in
         // motif, one of which broke an env test.
         "vitest/prefer-to-be-falsy": "off",
         "vitest/prefer-to-be-truthy": "off",
@@ -97,9 +97,8 @@ export default defineConfig({
     // is not allowed for boolean types), so the rule only ever reports code
     // that means its bitwise operators: FNV-1a and other hashes, unsigned
     // 32-bit folds, and TypeScript's own SymbolFlags. Measured across the
-    // repos on this preset: six suppressed it, by config in example-app and
-    // example-app, as a legacy warning in example-app, and inline in
-    // example-app, example-app, example-app and example-app scripts. Every inline
+    // repos on this preset: six suppressed it, by config, as a legacy
+    // warning or inline in scripts. Every inline
     // suppression was a hash or a TypeScript flags mask.
     "no-bitwise": "off",
     "no-restricted-properties": [

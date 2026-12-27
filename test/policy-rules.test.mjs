@@ -588,9 +588,7 @@ test("opt-in no-deep-package-imports rule stops at the package's own shim", asyn
   const root = await makeFixtureRoot();
 
   try {
-    const prefixes = [
-      { depth: 1, prefix: "@acme/ui/components" },
-    ];
+    const prefixes = [{ depth: 1, prefix: "@acme/ui/components" }];
     await writeFile(
       path.join(root, "oxlint.config.mjs"),
       `import core from ${JSON.stringify(corePresetUrl)};\n\nexport default {\n  extends: [core],\n  rules: {\n    "howells/no-deep-package-imports": ["error", { prefixes: ${JSON.stringify(prefixes)} }],\n  },\n};\n`
@@ -698,12 +696,9 @@ test("opt-in no-deep-package-imports rule stops at the package's own shim", asyn
     assert.equal(ruleDiagnostics.length, 4);
     assert.match(
       messages,
-      /Import from `@acme\/shared-ui\/components\/button`; `@acme\/shared-ui\/components\/button\/button-root` reaches into the package's internals/
+      /Import from `@acme\/ui\/components\/button`; `@acme\/ui\/components\/button\/button-root` reaches into the package's internals/
     );
-    assert.match(
-      messages,
-      /Import from `@acme\/shared-ui\/components\/sidebar`/
-    );
+    assert.match(messages, /Import from `@acme\/ui\/components\/sidebar`/);
     assert.equal(
       ruleDiagnostics.filter((diagnostic) =>
         diagnostic.message.includes("chart/chart-root")
