@@ -942,3 +942,63 @@ test("a within entry is the same directory written with a slash or a dot slash",
 // and a repo on 3.3.3 is silent. Nothing in this lane reads a manifest any more;
 // these assertions are what keeps it that way, because the plugin would come
 // back through an Ultracite JS-plugin preset rather than through a change here.
+
+test("core sends owned jobs to their owner and leaves tests alone", async () => {
+  const root = await makeFixtureRoot();
+
+  try {
+    await writeFile(
+      path.join(root, "oxlint.config.mjs"),
+      `import core from ${JSON.stringify(corePresetUrl)};\n\nexport default { extends: [core] };\n`
+    );
+    const bypasses = [
+      'import { Exa } from "exa-js";',
+      'export { fal } from "@fal-ai/client";',
+      'import { model } from "@howells/ai/models";',
+      'export const search = "https://api.exa.ai/search";',
+      // oxlint-disable-next-line no-template-curly-in-string -- fixture source text.
+      "export const run = (id: string) => `https://queue.fal.run/${id}`;",
+      "export const client = new Exa(model);",
+    ].join("\n");
+    await writeFixture(root, "src/bypass.ts", `${bypasses}\n`);
+    await writeFixture(root, "src/bypass.test.ts", `${bypasses}\n`);
+    await writeFixture(
+      root,
+      "src/allowed.ts",
+      [
+        'import { fieldwork } from "@howells/fieldwork-sdk";',
+        'import { exa } from "@howells/fieldwork-sdk/exa";',
+        'export const docs = "https://docs.exa.ai/reference";',
+        'export const lookalike = "https://fal.run.example.com/x";',
+        "export const web = fieldwork({ adapter: exa() });",
+      ].join("\n")
+    );
+
+    const result = await runOxlint(root);
+    const found = diagnosticsForRule(result.stdout, "howells(use-owner)");
+
+    assert.deepEqual(
+      found.map(({ filename }) => path.basename(filename)),
+      Array.from({ length: 5 }, () => "bypass.ts")
+    );
+    const messages = found.map(({ message }) => message).join("\n");
+    assert.match(
+      messages,
+      /@howells\/fieldwork-sdk instead of importing "exa-js"/u
+    );
+    assert.match(
+      messages,
+      /@howells\/fieldwork-sdk instead of calling api\.exa\.ai/u
+    );
+    assert.match(
+      messages,
+      /@howells\/motif-sdk instead of calling queue\.fal\.run/u
+    );
+    assert.match(
+      messages,
+      /models\.ts instead of importing "@howells\/ai\/models"/u
+    );
+  } finally {
+    await rm(root, { force: true, recursive: true });
+  }
+});

@@ -11,6 +11,7 @@ import {
   createNoRuntimeDynamicImportsRule,
 } from "./howells-policy-imports.mjs";
 import { createNoRawMotionNamespaceRule } from "./howells-policy-motion.mjs";
+import { createUseOwnerRule } from "./howells-policy-owners.mjs";
 import {
   createDesignTokenAlphaRule,
   createNoAvoidableArbitrarySpacingRule,
@@ -319,6 +320,38 @@ const plugin = {
         ],
       },
       create: createNoOutOfBoundsPackageImportsRule,
+    },
+    "use-owner": {
+      meta: {
+        type: "problem",
+        docs: {
+          description:
+            "Disallow a package or API host that goes around the one owner agreed for a job. Owners are supplied as options; with none the rule is inert.",
+        },
+        messages: {},
+        schema: [
+          {
+            type: "object",
+            properties: {
+              owners: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    hosts: { type: "array", items: { type: "string" } },
+                    packages: { type: "array", items: { type: "string" } },
+                    use: { type: "string" },
+                  },
+                  required: ["use"],
+                  additionalProperties: false,
+                },
+              },
+            },
+            additionalProperties: false,
+          },
+        ],
+      },
+      create: createUseOwnerRule,
     },
   },
 };

@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.3.0 - 2026-12-29
+
+### Added
+
+- `howells/use-owner`, at `error` in core and so in React, Next and Playwright. It reports a package or API host that goes around the one owner agreed for a job: Exa, Firecrawl, Tavily and the other search, read and parse providers belong to `@howells/fieldwork-sdk`, and fal belongs to `@howells/motif-sdk`. It also reports the retired `@howells/ai`, `@howells/mastra`, `@howells/neon/mastra`, `@howells/envelope` and `@howells/stacksheet`. The list is `oxlint/owned-jobs.mjs`. Test files are exempt. Where the owner lacks something a project needs, add it to the owner; until then, disable the line with a reason.
+
 ## 4.2.0 - 2026-12-26
 
 ### Added

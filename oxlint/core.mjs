@@ -6,6 +6,7 @@ import ultraciteVitest from "ultracite/oxlint/vitest";
 import { howellsJsPlugins, boundaryRules } from "./boundaries.mjs";
 import gdp from "./gdp.mjs";
 import { ignorePatterns } from "./ignore-patterns.mjs";
+import { ownedJobs } from "./owned-jobs.mjs";
 import { testFileGlobs } from "./test-files.mjs";
 
 export { ignorePatterns };
@@ -38,6 +39,8 @@ export default defineConfig({
         // which the dynamic-import ban rejects for a package. The ban exists
         // to keep runtime loading traceable, so it yields in tests.
         "howells/no-runtime-dynamic-imports": "off",
+        // Tests stub provider URLs to prove what the code under test sends.
+        "howells/use-owner": "off",
         // Vitest deliberately returns `any` from asymmetric matchers:
         // https://github.com/vitest-dev/vitest/pull/8129
         "typescript/no-unsafe-argument": "off",
@@ -92,6 +95,7 @@ export default defineConfig({
       { allowLocalModules: true },
     ],
     "howells/require-disable-reason": "error",
+    "howells/use-owner": ["error", { owners: ownedJobs }],
     // `no-bitwise` exists to catch `&` or `|` typed for `&&` or `||`. In
     // TypeScript that mistake is already a compile error (TS2447: the operator
     // is not allowed for boolean types), so the rule only ever reports code
