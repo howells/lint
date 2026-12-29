@@ -953,6 +953,7 @@ test("core sends owned jobs to their owner and leaves tests alone", async () => 
     );
     const bypasses = [
       'import { Exa } from "exa-js";',
+      'import { createTavilySearchTool } from "@mastra/tavily";',
       'export { fal } from "@fal-ai/client";',
       'import { model } from "@howells/ai/models";',
       'export const search = "https://api.exa.ai/search";',
@@ -979,7 +980,7 @@ test("core sends owned jobs to their owner and leaves tests alone", async () => 
 
     assert.deepEqual(
       found.map(({ filename }) => path.basename(filename)),
-      Array.from({ length: 5 }, () => "bypass.ts")
+      Array.from({ length: 6 }, () => "bypass.ts")
     );
     const messages = found.map(({ message }) => message).join("\n");
     assert.match(

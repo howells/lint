@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.3.1 - 2026-12-29
+
+### Fixed
+
+- `howells/use-owner` also reports `@mastra/tavily`, `@mastra/perplexity` and `parallel-web`, which reach the same providers as Fieldwork, and `@ai-sdk/fal`, which reaches fal.
+
 ## 4.3.0 - 2026-12-29
 
 ### Added

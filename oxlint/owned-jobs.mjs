@@ -15,12 +15,20 @@ export const ownedJobs = [
       "platform.reducto.ai",
       "serpapi.com",
     ],
-    packages: ["@mendable/firecrawl-js", "@tavily/core", "exa-js", "firecrawl"],
+    packages: [
+      "@mastra/perplexity",
+      "@mastra/tavily",
+      "@mendable/firecrawl-js",
+      "@tavily/core",
+      "exa-js",
+      "firecrawl",
+      "parallel-web",
+    ],
     use: "Search, read and parse the web through @howells/fieldwork-sdk",
   },
   {
     hosts: ["fal.run", "queue.fal.run"],
-    packages: ["@fal-ai/client", "@fal-ai/serverless-client"],
+    packages: ["@ai-sdk/fal", "@fal-ai/client", "@fal-ai/serverless-client"],
     use: "Make and edit images through @howells/motif-sdk",
   },
   {
