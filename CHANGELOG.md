@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.5.0 - 2026-12-30
+
+### Changed
+
+- Vitest now reports `toBeTruthy()` and `toBeFalsy()` as errors. Check what the test should prove before choosing a matcher. Use `toBe(true)` or `toBe(false)` for booleans and check the actual value or missing result for lookups. The fixer leaves these assertions for review. See the [migration notes](./MIGRATIONS.md).
+- Update Ultracite to 8.4.3, Oxlint to 1.100.0, Oxfmt to 0.85.0 and oxc-parser to 0.165.1.
+
+### Fixed
+
+- Preserve TypeScript guards that compare a string with members of a literal tuple using `some()`. The type-aware rule still checks membership tests written with `indexOf()`. JavaScript keeps the Unicorn rule.
+- The companion setup skill checks which config the tools will load without running or rewriting project configs.
+
 ## 4.4.0 - 2026-12-30
 
 ### Changed

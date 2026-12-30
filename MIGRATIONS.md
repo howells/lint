@@ -2,7 +2,7 @@
 
 Use these notes when replacing an existing ESLint, Prettier, Biome, or ad hoc Oxlint/Oxfmt setup with `@howells/lint`.
 
-## Unreleased — Strict assertions in Vitest
+## 4.5.0 — Strict assertions in Vitest
 
 Ultracite 8.4.3 enables `vitest/prefer-strict-boolean-matchers` in Vitest files. Both `toBeTruthy()` and `toBeFalsy()` now report errors. Review the value before choosing a matcher.
 
