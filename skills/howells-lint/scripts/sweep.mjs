@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
-const root = process.argv[2] ?? process.cwd();
+import { createRequire } from "node:module";
+import { join, relative, resolve } from "node:path";
+const root = resolve(process.argv[2] ?? ".");
+const project = /^oxlint\.config\.(ts|mts)$/;
+const discovered = (name) =>
+  project.test(name) || /^\.oxlintrc\.jsonc?$/.test(name);
 const skip = new Set([
   "node_modules",
   ".git",
@@ -14,12 +18,7 @@ const skip = new Set([
 const pkgs = [];
 const walk = (d, depth) => {
   if (depth > 4) return;
-  let ents;
-  try {
-    ents = readdirSync(d, { withFileTypes: true });
-  } catch {
-    return;
-  }
+  const ents = readdirSync(d, { withFileTypes: true });
   if (ents.some((e) => e.name === "package.json")) pkgs.push(d);
   for (const e of ents)
     if (e.isDirectory() && !skip.has(e.name) && !e.name.startsWith("."))
@@ -28,12 +27,9 @@ const walk = (d, depth) => {
 walk(root, 0);
 const rows = [];
 for (const d of pkgs) {
-  let pj;
-  try {
-    pj = JSON.parse(readFileSync(join(d, "package.json"), "utf8"));
-  } catch {
-    continue;
-  }
+  const manifest = join(d, "package.json");
+  const pj = JSON.parse(readFileSync(manifest, "utf8"));
+  const local = createRequire(manifest);
   const deps = { ...pj.dependencies, ...pj.devDependencies };
   const alias = Object.entries(deps).find(([, v]) =>
     /^npm:@howells\/lint@/.test(v)
@@ -48,21 +44,25 @@ for (const d of pkgs) {
   if (!usesLint && names.length === 0) continue;
   const issues = [];
   if (alias) issues.push(`aliased as ${alias[0]}`);
-  const good = names.filter((n) => /\.(ts|mts)$/.test(n));
-  const bad = names.filter((n) => !/\.(ts|mts)$/.test(n));
+  const good = names.filter((name) => project.test(name));
+  const bad = names.filter((name) => !discovered(name));
   let extendsWhat = "";
   for (const n of good) {
     const src = readFileSync(join(d, n), "utf8");
-    const imp = src.match(/from\s+["']@howells\/lint([^"']*)["']/g) || [];
-    for (const i of imp) {
-      const sub = i.match(/@howells\/lint([^"']*)/)[1];
-      if (
-        sub &&
-        !existsSync(join(d, "node_modules/@howells/lint", sub)) &&
-        !existsSync(join(d, "node_modules/@howells/lint", sub + ".mjs")) &&
-        !existsSync(join(d, "node_modules/@howells/lint", sub + ".js"))
-      )
-        issues.push(`imports @howells/lint${sub} (missing)`);
+    for (const [, specifier] of src.matchAll(
+      /from\s+["'](@howells\/lint\/[^"']+)["']/g
+    )) {
+      try {
+        local.resolve(specifier);
+      } catch (error) {
+        if (
+          !["MODULE_NOT_FOUND", "ERR_PACKAGE_PATH_NOT_EXPORTED"].includes(
+            error.code
+          )
+        )
+          throw error;
+        issues.push(`cannot resolve ${specifier}`);
+      }
     }
     const ext = src.match(/extends:\s*\[([^\]]*)\]/);
     extendsWhat = ext
@@ -82,20 +82,21 @@ for (const d of pkgs) {
     )
       issues.push(`react pkg extends ${extendsWhat}`);
   }
-  if (bad.length) issues.push(`config never loads: ${bad.join(",")}`);
+  if (bad.length) issues.push(`not auto-discovered: ${bad.join(",")}`);
   if (usesLint && names.length === 0) {
     // is there a config above it (monorepo root)?
     let up = d,
       found = false;
-    while (up.startsWith(root) && up !== root) {
+    while (up !== root) {
       up = join(up, "..");
-      if (readdirSync(up).some((n) => /^oxlint\.config\.(ts|mts)$/.test(n))) {
+      const parents = readdirSync(up);
+      if (parents.some(discovered)) {
         found = true;
         break;
       }
-      if (readdirSync(up).some((n) => /^oxlint\.config\./.test(n))) {
+      if (parents.some((n) => /^oxlint\.config\./.test(n))) {
         issues.push(
-          `inherits a config that never loads at ${up.replace(root + "/", "")}`
+          `parent config not auto-discovered at ${relative(root, up) || "."}`
         );
         found = true;
         break;
@@ -103,7 +104,10 @@ for (const d of pkgs) {
     }
     if (!found) issues.push("no oxlint config anywhere");
   }
-  if (/--config/.test(lintScript)) issues.push("lint script passes --config");
+  if (/(^|\s)(--config|-c)(\s|=|$)/.test(lintScript))
+    issues.push("lint script passes --config");
+  if (/(^|\s)--quiet(\s|$)/.test(lintScript))
+    issues.push("lint script can hide warnings with --quiet");
   if (
     usesLint &&
     !/howells-check|oxlint/.test(lintScript) &&
@@ -112,7 +116,7 @@ for (const d of pkgs) {
   )
     issues.push(`lint script: ${lintScript || "(none)"}`);
   rows.push({
-    d: d.replace(root + "/", ""),
+    d: relative(root, d) || ".",
     v: deps["@howells/lint"] ?? alias?.[1] ?? "-",
     cfg: names.join(",") || "-",
     ext: extendsWhat,

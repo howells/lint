@@ -68,9 +68,8 @@ Expect tens of thousands of findings in a repo that has never had the preset.
 2. `max-lines` warns above 600 lines in source and tests, excluding blank lines and comments. Keep warnings visible. Check script flags such as `--quiet` and local overrides. Split by responsibility, preserve behavior and verify the result. Avoid arbitrary cuts and files that only re-export.
 3. Rules that need a human sentence per site burn down as files are touched: `anti-slop/require-safety-comment-for-type-assertion`, `typescript/strict-boolean-expressions`.
 
-## Scripts
+## Check a checkout
 
-- `scripts/sweep.mjs` walks every package under a directory (default the current directory, or pass a path) and reports configs that never load, packages that depend on `@howells/lint` with no config, missing preset imports, and `--config` in lint scripts. Read-only. Run it before trusting any repo's lint status.
-- `scripts/fix.mjs <repo>` applies the setup to one repo: bumps the dependency to the version on the registry, replaces `npm:@howells/lint@…` aliases, renames or creates configs by dependency, pins `.node-version`. It runs no install and no git. Review its output, run `pnpm install`, verify with `pnpm lint`, commit explicit paths.
+Run `node scripts/sweep.mjs <repo>` from this skill's directory. It only reads files. It looks up to four directories deep for missing presets, unusual config names and lint flags that can hide warnings or override nested configs. Confirm findings with the actual command in each package.
 
-Both are plain Node. `fix.mjs` calls `npm` and `rg`.
+Edit the existing config and dependency declaration in place. Preserve package-specific settings and referenced files. Update the lockfile with the project's package manager, inspect the diff and run the checks above. The package command `howells-fix` is for source fixes, not setup.
