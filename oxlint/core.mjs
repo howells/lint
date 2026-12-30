@@ -26,10 +26,16 @@ export default defineConfig({
   options: {
     typeAware: true,
   },
-  // One override for test files, on the globs in `test-files.mjs`. `vitest` is
-  // named in `plugins` because Oxlint drops a rule entry whose plugin is not in
-  // scope at that point.
+  // Oxlint drops a rule entry whose plugin is not in scope at that point.
   overrides: [
+    {
+      // A tuple can compare its members with an arbitrary string in some(),
+      // but includes() requires the string to be narrowed already. Keep the
+      // type-aware typescript/prefer-includes check for indexOf() instead.
+      files: ["**/*.{ts,tsx,mts,cts}"],
+      plugins: ["unicorn"],
+      rules: { "unicorn/prefer-includes": "off" },
+    },
     {
       files: testFileGlobs,
       plugins: ["vitest"],
@@ -43,12 +49,6 @@ export default defineConfig({
         "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-assignment": "off",
         "typescript/no-unsafe-member-access": "off",
-        // The autofix turns `toBe(true)` into `toBeTruthy()`, which also
-        // passes "yes" and 1. Oxlint classes the fix as safe, so `--fix`
-        // applies it at any severity; off is the only way to keep the exact
-        // assertion.
-        "vitest/prefer-to-be-falsy": "off",
-        "vitest/prefer-to-be-truthy": "off",
         // Native support covers literal messages; variables need maxArgs: 2.
         "vitest/valid-expect": ["error", { maxArgs: 2 }],
       },

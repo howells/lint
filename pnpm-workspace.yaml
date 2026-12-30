@@ -1,2 +1,3 @@
 minimumReleaseAgeExclude:
   - "@howells/husky@0.3.0"
+  - ultracite@8.4.3

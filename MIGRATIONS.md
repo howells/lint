@@ -2,6 +2,15 @@
 
 Use these notes when replacing an existing ESLint, Prettier, Biome, or ad hoc Oxlint/Oxfmt setup with `@howells/lint`.
 
+## Unreleased — Strict assertions in Vitest
+
+Ultracite 8.4.3 enables `vitest/prefer-strict-boolean-matchers` in Vitest files. Both `toBeTruthy()` and `toBeFalsy()` now report errors. Review the value before choosing a matcher.
+
+- For a boolean, assert `toBe(true)` or `toBe(false)`.
+- For a lookup, assert the expected value or the exact missing result, such as `toBeUndefined()`. A returned object will never pass `toBe(true)`.
+
+`howells-fix` leaves these assertions alone even with `--unsafe`. Run the affected tests after editing them.
+
 ## 4.4.0 — File length warnings and optional provider checks
 
 - The 600-line threshold from 4.1.0 now produces a warning. Blank lines and comments still don't count. All application presets include it, including for tests. Check local `max-lines` overrides and disable comments before relying on the default. Remove `--quiet` to see warnings. `--deny-warnings` still makes them blocking.

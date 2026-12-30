@@ -64,6 +64,8 @@ The `howells-*` bins pass the preset's ignore list (build output, generated file
 
 Expect tens of thousands of findings in a repo that has never had the preset.
 
+Review `vitest/prefer-strict-boolean-matchers` by hand. Use `toBe(true)` and `toBe(false)` only for booleans. For lookups, check the expected value or the exact missing result. A blanket replacement or a `Boolean(...)` cast can change what the test proves. Run the affected tests.
+
 1. Fix by rule, with a codemod (ts-morph) per rule, one commit and one typecheck-plus-test run per rule. Order by count. Rules whose autofix changes behaviour and must be checked against the test suite: `sort-vars`, `unicorn/no-useless-undefined`, `typescript/consistent-type-definitions`, `unicorn/catch-error-name`, `typescript/no-unnecessary-type-assertion`, `typescript/promise-function-async`, `new-cap`, `vitest/prefer-strict-equal`, `vitest/prefer-called-with`, `vitest/prefer-describe-function-title`, `vitest/prefer-import-in-mock`.
 2. `max-lines` warns above 600 lines in source and tests, excluding blank lines and comments. Keep warnings visible. Check script flags such as `--quiet` and local overrides. Split by responsibility, preserve behavior and verify the result. Avoid arbitrary cuts and files that only re-export.
 3. Rules that need a human sentence per site burn down as files are touched: `anti-slop/require-safety-comment-for-type-assertion`, `typescript/strict-boolean-expressions`.

@@ -644,13 +644,30 @@ test("core preset carries anti-slop and the Vitest rules", () => {
 // both. Even a warning can apply a fix, so check the actual output here.
 test("the fixer leaves an exact boolean assertion alone", async () => {
   const root = await makeFixtureRoot();
-  const source =
-    'import { expect, test } from "vitest";\n\nconst isEnabled = (): boolean => true;\n\ntest("strict boolean contract", () => {\n  expect(isEnabled()).toBe(true);\n  expect(isEnabled()).toBe(false);\n});\n';
+  const source = `import { describe, expect, it } from "vitest";
+
+describe("membership", () => {
+  it("returns a boolean", () => {
+    const members = new Set(["a"]);
+    expect(members.has("a")).toBe(true);
+    expect(members.has("b")).toBe(false);
+  });
+});
+`;
 
   try {
-    await writeFile(
-      path.join(root, "oxlint.config.mjs"),
+    await writeTypedFixtureConfig(
+      root,
       `import core from ${JSON.stringify(corePresetUrl)};\nexport default core;\n`
+    );
+    await writeFixture(
+      root,
+      "src/vitest.d.ts",
+      `declare module "vitest" {
+  export function describe(name: string, run: () => void): void;
+  export function it(name: string, run: () => void): void;
+  export function expect(value: boolean): { toBe(expected: boolean): void };
+}`
     );
     await writeFixture(root, "src/contract.test.ts", source);
 
@@ -660,10 +677,10 @@ test("the fixer leaves an exact boolean assertion alone", async () => {
         "--config",
         path.join(root, "oxlint.config.mjs"),
         "--fix",
-        path.join(root, "src"),
+        path.join(root, "src/contract.test.ts"),
       ],
       { cwd: root, env: { ...process.env, OXLINT_TSGOLINT_PATH: tsgolintPath } }
-    ).catch((error) => error);
+    );
 
     const fixed = await readFile(
       path.join(root, "src/contract.test.ts"),

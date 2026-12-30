@@ -499,11 +499,53 @@ test("an exclude pattern passes, excludes, and still leaves a typo failing", asy
   }
 });
 
+test("strict Vitest assertions are reported for review and never rewritten", async () => {
+  const source = `import { describe, expect, it } from "vitest";
+
+describe("lookup", () => {
+  it("distinguishes a missing key", () => {
+    const entries = new Map([["key", "value"]]);
+    expect(entries.has("key")).toBe(true);
+    expect(entries.has("missing")).toBe(false);
+    expect(entries.get("key")).toBeTruthy();
+    expect(entries.get("missing")).toBeFalsy();
+  });
+});
+`;
+  const file = "src/lookup.test.mjs";
+  const root = await makeConsumerFixture({ [file]: source });
+
+  try {
+    for (const [bin, args] of [
+      ["howells-check", ["src"]],
+      ["howells-fix", [file]],
+      ["howells-fix", ["--unsafe", "src"]],
+    ]) {
+      const result = await runBin(bin, args, root);
+      assert.equal(result.status, 1, result.output);
+      assert.equal(
+        result.output.match(/vitest\(prefer-strict-boolean-matchers\)/gu)
+          ?.length,
+        2,
+        result.output
+      );
+      assert.doesNotMatch(
+        result.output,
+        /vitest\(prefer-to-be-(truthy|falsy)\)/u
+      );
+      assert.equal(await readFile(path.join(root, file), "utf8"), source);
+    }
+  } finally {
+    await rm(root, { force: true, recursive: true });
+  }
+});
+
 test("the bins apply the preset's ignore patterns without a consumer spread", async () => {
   const skipped = "export const f = () => {\n  debugger;\n  return 1;\n};\n";
   const root = await makeConsumerFixture({
     "src/keep.ts": "export const keep = 1;\n",
     "src/generated/client.ts": skipped,
+    "src/.vessel/page.ts": skipped,
     "src/types.generated.ts": skipped,
     "src/dist/out.test.ts": skipped,
   });
@@ -517,7 +559,11 @@ test("the bins apply the preset's ignore patterns without a consumer spread", as
   try {
     // A directory walk, then the files named one by one, relative and
     // absolute, which is how lint-staged passes them.
-    const named = ["src/generated/client.ts", "src/dist/out.test.ts"];
+    const named = [
+      "src/generated/client.ts",
+      "src/dist/out.test.ts",
+      "src/.vessel/page.ts",
+    ];
     for (const targets of [
       ["src"],
       ["src/keep.ts", ...named],

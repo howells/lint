@@ -48,6 +48,14 @@ Prefer directories for large trees. Quoted file globs require an extra file disc
 - `componentSourceOverride(files)` stops the call-site rules at the component directory, including `require-static-classes`, which can't read a prop-forwarding wrapper and so is unsatisfiable there.
 - The core preset extends Ultracite core, Vitest, GDP and anti-slop, in that order. Anti-slop must stay last: it disables `typescript/consistent-indexed-object-style` and `unicorn/no-immediate-mutation`, which deadlock against `anti-slop/no-known-value-widening`.
 
+### Membership checks
+
+TypeScript files use `typescript/prefer-includes` for membership checks such as `items.indexOf(value) !== -1`. A type guard can still use `items.some(item => item === value)` to narrow a string against a literal tuple. Calling `includes(value)` on that tuple would require narrowing the string first. JavaScript keeps `unicorn/prefer-includes`.
+
+### Vitest assertions
+
+`vitest/prefer-strict-boolean-matchers` reports `toBeTruthy()` and `toBeFalsy()`. Use `toBe(true)` or `toBe(false)` for booleans. For other values, see the [adoption notes](../MIGRATIONS.md) before changing the matcher. The Playwright preset and `playwrightOverride` turn this rule off for their files.
+
 ## Opt-in rules a consumer enables itself
 
 - `howells/use-owner` reports packages, hosts and endpoints that bypass a chosen SDK. Choose [the Howells list or your own](./owners.md).
