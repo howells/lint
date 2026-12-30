@@ -957,6 +957,7 @@ test("core sends owned jobs to their owner and leaves tests alone", async () => 
       'export { fal } from "@fal-ai/client";',
       'import { model } from "@howells/ai/models";',
       'export const search = "https://api.exa.ai/search";',
+      'export const cutout = "https://api.remove.bg/v1.0/removebg";',
       // oxlint-disable-next-line no-template-curly-in-string -- fixture source text.
       "export const run = (id: string) => `https://queue.fal.run/${id}`;",
       "export const client = new Exa(model);",
@@ -980,9 +981,13 @@ test("core sends owned jobs to their owner and leaves tests alone", async () => 
 
     assert.deepEqual(
       found.map(({ filename }) => path.basename(filename)),
-      Array.from({ length: 6 }, () => "bypass.ts")
+      Array.from({ length: 7 }, () => "bypass.ts")
     );
     const messages = found.map(({ message }) => message).join("\n");
+    assert.match(
+      messages,
+      /@howells\/motif-sdk instead of calling api\.remove\.bg/u
+    );
     assert.match(
       messages,
       /@howells\/fieldwork-sdk instead of importing "exa-js"/u

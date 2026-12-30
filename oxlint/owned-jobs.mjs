@@ -27,7 +27,7 @@ export const ownedJobs = [
     use: "Search, read and parse the web through @howells/fieldwork-sdk",
   },
   {
-    hosts: ["fal.run", "queue.fal.run"],
+    hosts: ["api.remove.bg", "fal.run", "queue.fal.run"],
     packages: ["@ai-sdk/fal", "@fal-ai/client", "@fal-ai/serverless-client"],
     use: "Make and edit images through @howells/motif-sdk",
   },
