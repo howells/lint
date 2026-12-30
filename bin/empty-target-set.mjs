@@ -48,10 +48,7 @@ export const classify = (result) => {
 // (a typo), distinct from a path that exists but holds nothing lintable. Only
 // the former should fail the command.
 //
-// A pattern is not a path and never exists on disk, so an exclude or a glob is
-// exempt from the check entirely. Both tools take them as positional arguments,
-// and checking them here failed a command whose tools had both run clean - a
-// package whose lint script excluded one generated JSON file could not go green.
+// Excludes and globs can legitimately match nothing.
 export const missingTargets = (targets) =>
   targets.filter((target) => !isPatternTarget(target) && !existsSync(target));
 

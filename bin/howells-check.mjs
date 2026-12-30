@@ -1,15 +1,12 @@
 #!/usr/bin/env node
 
+import { writeSync } from "node:fs";
 import process from "node:process";
 
 import { exitFromStages, runStage } from "./empty-target-set.mjs";
-import {
-  oxlintExcludeArgs,
-  partitionOxlintArgs,
-  pathTargets,
-} from "./parse-oxlint-args.mjs";
+import { resolveOxlintTargets } from "./oxlint-targets.mjs";
+import { isOxlintFixFlag } from "./parse-oxlint-args.mjs";
 import { withOxfmtConfig } from "./resolve-oxfmt-config.mjs";
-import { withOxlintConfig } from "./resolve-oxlint-config.mjs";
 import { hasStdinFlag, refuseStdin } from "./stdin-mode.mjs";
 
 const args = process.argv.slice(2);
@@ -22,7 +19,12 @@ if (hasStdinFlag(args, ["--stdin-filepath", "--stdin"])) {
   process.exit(2);
 }
 
-const { options: oxlintOptions, targets } = partitionOxlintArgs(args);
+if (args.some(isOxlintFixFlag)) {
+  writeSync(2, "howells-check is read-only. Use howells-fix to apply fixes.\n");
+  process.exit(2);
+}
+
+const { options, paths, targets } = resolveOxlintTargets(args);
 const resolvedTargets = targets.length > 0 ? targets : ["."];
 
 // Run the formatter check and the linter unconditionally so a single pass
@@ -34,16 +36,6 @@ const formatStage = runStage(
   "oxfmt",
   withOxfmtConfig(["--check", ...resolvedTargets])
 );
-// Oxfmt takes the exclude as written; Oxlint only honours it as a flag. See
-// `oxlintExcludeArgs` in `parse-oxlint-args.mjs`.
-const lintStage = runStage(
-  "oxlint",
-  "oxlint",
-  withOxlintConfig([
-    ...oxlintOptions,
-    ...oxlintExcludeArgs(resolvedTargets),
-    ...pathTargets(resolvedTargets),
-  ])
-);
+const lintStage = runStage("oxlint", "oxlint", [...options, ...paths]);
 
 exitFromStages("howells-check", [formatStage, lintStage], targets);

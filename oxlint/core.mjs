@@ -6,7 +6,6 @@ import ultraciteVitest from "ultracite/oxlint/vitest";
 import { howellsJsPlugins, boundaryRules } from "./boundaries.mjs";
 import gdp from "./gdp.mjs";
 import { ignorePatterns } from "./ignore-patterns.mjs";
-import { ownedJobs } from "./owned-jobs.mjs";
 import { testFileGlobs } from "./test-files.mjs";
 
 export { ignorePatterns };
@@ -39,8 +38,6 @@ export default defineConfig({
         // which the dynamic-import ban rejects for a package. The ban exists
         // to keep runtime loading traceable, so it yields in tests.
         "howells/no-runtime-dynamic-imports": "off",
-        // Tests stub provider URLs to prove what the code under test sends.
-        "howells/use-owner": "off",
         // Vitest deliberately returns `any` from asymmetric matchers:
         // https://github.com/vitest-dev/vitest/pull/8129
         "typescript/no-unsafe-argument": "off",
@@ -49,8 +46,7 @@ export default defineConfig({
         // The autofix turns `toBe(true)` into `toBeTruthy()`, which also
         // passes "yes" and 1. Oxlint classes the fix as safe, so `--fix`
         // applies it at any severity; off is the only way to keep the exact
-        // assertion. Measured: 276 assertions rewritten in one repo, 121 in
-        // motif, one of which broke an env test.
+        // assertion.
         "vitest/prefer-to-be-falsy": "off",
         "vitest/prefer-to-be-truthy": "off",
         // Native support covers literal messages; variables need maxArgs: 2.
@@ -75,14 +71,10 @@ export default defineConfig({
     // Follow xo: typed exhaustiveness handles unions and open types together.
     // https://github.com/xojs/eslint-config-xo-typescript/blob/main/index.js
     "default-case": "off",
-    // The one size limit here, and the one place core is stricter than
-    // Ultracite, which leaves every size limit off. A file past this length is
-    // doing several jobs, and an agent has to read all of it to change one.
-    // Functions and statements stay unlimited: `complexity` already reports a
-    // function that is hard to follow, and a long flat one is not. Blank lines
-    // and comments are free, so spacing and explaining code never cost a split.
+    // A long file deserves a second look. Keep cohesive tables and fixtures
+    // intact, and never make spacing or explanations count against the limit.
     "max-lines": [
-      "error",
+      "warn",
       { max: 600, skipBlankLines: true, skipComments: true },
     ],
     // The native fix rewrites `fileURLToPath(import.meta.url)` to
@@ -95,7 +87,6 @@ export default defineConfig({
       { allowLocalModules: true },
     ],
     "howells/require-disable-reason": "error",
-    "howells/use-owner": ["error", { owners: ownedJobs }],
     // `no-bitwise` exists to catch `&` or `|` typed for `&&` or `||`. In
     // TypeScript that mistake is already a compile error (TS2447: the operator
     // is not allowed for boolean types), so the rule only ever reports code

@@ -2,6 +2,13 @@
 
 Use these notes when replacing an existing ESLint, Prettier, Biome, or ad hoc Oxlint/Oxfmt setup with `@howells/lint`.
 
+## 4.4.0 — File length warnings and optional provider checks
+
+- The 600-line threshold from 4.1.0 now produces a warning. Blank lines and comments still don't count. All application presets include it, including for tests. Check local `max-lines` overrides and disable comments before relying on the default. Remove `--quiet` to see warnings. `--deny-warnings` still makes them blocking.
+- If you used the automatic provider checks in 4.3.x, import `owners` from `@howells/lint/oxlint/owners` and add it to each applicable config's `extends` list after the existing preset. For example, use `extends: [next, owners]` with `env: next.env`. This also covers remove.bg and the OpenRouter image endpoint. See [provider checks](./docs/owners.md) for exemptions and custom lists. Projects choosing their own providers need no change.
+- Quoted file globs now reach the linter as well as the formatter. Check scripts such as `howells-check 'src/**/*.ts'` for findings that older versions skipped. Run `pnpm lint` from the root and check any packages with independent configs.
+- Drop raw `--fix`, `--fix-dangerously` and `--fix-suggestions` flags from `howells-check` and `howells-fix`. Use `howells-fix` for writes. It also refuses `--no-ignore` settings that bypass its test exclusions.
+
 ## 4.1.0: files stop at 600 lines, on Ultracite 8.4
 
 - `max-lines` is an error at 600 again, not counting blank lines and comments, in every preset and in test files. Split a longer file by what its parts do. A file that has to stay whole takes `/* oxlint-disable max-lines -- <reason> */` at its top. Delete a `max-lines` entry of your own that says the same.
@@ -163,7 +170,7 @@ Remove old consumer disables and inline suppressions for `unicorn/prefer-import-
 
 React and Next no longer enable `react-doctor/no-layout-property-animation` by default. This also applies when either preset is composed with the Playwright overlay. Core and standalone Playwright are unchanged.
 
-Real layout can be part of the interaction contract. One app's design specifies a growing accordion and a height-bound pattern ribbon with proportional masks. Another app's specification panel animates its measured content height so the centered photograph moves with it as data arrives. Transform or layout-projection animation changes the intermediate layout-dependent states in these interactions. Moving the same animation into CSS or an indirect object merely hides it from the rule.
+An expanding panel may need to move adjacent content throughout the animation. A transform alone leaves that content in place. Moving the same animation into CSS or an indirect object merely hides it from the rule.
 
 This is a change to the blanket rule's role, not an automatic intrinsic-size exception. Numeric dimensions and positional offsets are no longer rejected by default either. Layout animation still has a runtime cost; this policy change makes no claim about its measured performance. Prefer compositor animation when it preserves the product behavior, and measure frame costs when evaluating a necessary layout animation. Other React Doctor and Howells performance checks remain enabled.
 

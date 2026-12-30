@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.4.0 - 2026-12-30
+
+### Changed
+
+- Core, React, Next and standalone Playwright warn above 600 lines of code in source and tests. Blank lines and comments still don't count. A warning alone lets `howells-check` succeed.
+- Provider checks are opt-in. To keep the 4.3.x choices, add `@howells/lint/oxlint/owners` after the existing preset in each applicable config. The list now includes remove.bg and OpenRouter's image endpoint. See [provider checks](./docs/owners.md) for examples and custom lists.
+
+### Fixed
+
+- `howells/use-owner` leaves chat, image model lookups and templates with an uncertain host or endpoint alone.
+- Quoted file globs select matching files in Oxlint as well as Oxfmt. File discovery respects ignores when expanding globs and selecting tests for the fixer.
+- `howells-check` and `howells-fix` reject raw fix flags that could write during a read-only pass. The fixer also rejects flags that bypass its test-file exclusions. See [migration notes](./MIGRATIONS.md).
+
 ## 4.3.1 - 2026-12-29
 
 ### Fixed
@@ -102,7 +115,7 @@ A breaking release: it deletes rules, exports and a bin so the package sits clos
 ### Changed
 
 - Permit `new Promise` callback bridges across all four presets by making `promise/avoid-new` opt-in. Browser event, timer and message APIs need these bridges in supported browsers without `Promise.withResolvers`. Executor-safety and other Promise correctness checks remain enabled; real-binary fixtures verify valid bridges, rejected async executors and rejected executor return values.
-- Make `react-doctor/no-layout-property-animation` opt-in in the shared React preset, inherited by Next. One app's specified accordion and pattern ribbon grow together; another app's measured specification panel moves its centered photograph as content arrives. Transform or layout-projection rewrites change those intermediate states. The blanket rule no longer gates any layout animation by default, including numeric dimensions and positional offsets; this is a policy change, not an intrinsic-size exemption or a claim about runtime performance. The plugin and exported rule sets remain available for explicit audits. Other performance checks stay enabled, with real-file tests covering both presets, the Playwright overlay and explicit opt-in.
+- Make `react-doctor/no-layout-property-animation` opt-in in the shared React preset, inherited by Next. Some expanding elements need to move adjacent content throughout an animation. A transform alone leaves that content in place. The blanket rule no longer gates any layout animation by default, including numeric dimensions and positional offsets; this is a policy change, not an intrinsic-size exemption or a claim about runtime performance. The plugin and exported rule sets remain available for explicit audits. Other performance checks stay enabled, with real-file tests covering both presets, the Playwright overlay and explicit opt-in.
 
 ## 3.9.1 - 2026-10-31
 
@@ -229,11 +242,11 @@ A breaking release: it deletes rules, exports and a bin so the package sits clos
 
 ### Fixed
 
-- The core preset turns off `vitest/prefer-to-be-truthy` and `vitest/prefer-to-be-falsy`. Their autofixes rewrite `toBe(true)` to `toBeTruthy()` and `toBe(false)` to `toBeFalsy()`, which is a different assertion: `toBe(true)` fails on the string `"yes"` and on `1`, and `toBeTruthy()` passes both. A test that pinned an exact boolean came out of `howells-fix` accepting anything truthy, and because consumers run `howells-fix` from a pre-commit hook, the rewrite landed in a commit nobody reviewed. Measured: 276 assertions rewritten in one repo, 121 in motif, one of which broke an env test. Severity was no defence - motif had both rules at `warn` and its tests were rewritten anyway - and Oxlint classes both fixes as safe, so `--fix` applies them and only `--fix-dangerously` is gated. Covered by a preset test that asserts the fixer's output rather than the rule table, so a later Ultracite bump cannot reintroduce it quietly.
+- The core preset turns off `vitest/prefer-to-be-truthy` and `vitest/prefer-to-be-falsy`. Their autofixes rewrite `toBe(true)` to `toBeTruthy()` and `toBe(false)` to `toBeFalsy()`, which is a different assertion: `toBe(true)` fails on the string `"yes"` and on `1`, and `toBeTruthy()` passes both. A test that pinned an exact boolean came out of `howells-fix` accepting anything truthy, and because consumers run `howells-fix` from a pre-commit hook, the rewrite landed in a commit nobody reviewed. Oxlint applies these fixes even at `warn` because it considers both of them safe. Covered by a preset test that asserts the fixer's output rather than the rule table, so a later Ultracite bump cannot reintroduce it quietly.
 
 ### Notes
 
-- Consumers that hand-patched around this can drop their local overrides once they are on 3.3.4: one repo turned both rules off in `oxlint.compatibility.config.mjs`, motif downgraded them to `warn` in its root `oxlint.config.ts`.
+- Remove local overrides for these two rules on 3.3.4.
 
 ## 3.3.3 — 2026-09-16
 
@@ -245,7 +258,7 @@ A breaking release: it deletes rules, exports and a bin so the package sits clos
 
 ### Changed
 
-- `componentSourceOverride` also turns off `shadcn/require-static-classes` inside the component directory. The rule cannot read a forwarding wrapper: `const { className, ...rest } = props` followed by `<Badge {...rest} />` reports on the rest element, because the rule does not see that `className` was destructured out. That is the shape of every component in a design-system directory, so the rule is unsatisfiable there. Measured in patternmode, where it was the single finding blocking the 3.2.5 upgrade and needed a bespoke override. Upstream's own Oxlint preset, shipped in Ultracite 7.12, turns it off in the component directory for the same reason. Call sites keep the rule.
+- `componentSourceOverride` also turns off `shadcn/require-static-classes` inside the component directory. The rule cannot read a forwarding wrapper: `const { className, ...rest } = props` followed by `<Badge {...rest} />` reports on the rest element, because the rule does not see that `className` was destructured out. That is the shape of every component in a design-system directory, so the rule is unsatisfiable there. Upstream's own Oxlint preset, shipped in Ultracite 7.12, turns it off in the component directory for the same reason. Call sites keep the rule.
 
 ### Notes
 
@@ -313,9 +326,9 @@ A breaking release: it deletes rules, exports and a bin so the package sits clos
 
   A path named on the command line that is not on disk still fails, so a typo is still an error rather than a silent pass. A genuine formatting or lint failure is unchanged.
 
-- `shadcn/no-arbitrary-values` no longer reports a variable reference written with one of Tailwind's type hints, `text-[length:var(--cs-text-small)]`. The hint tells Tailwind how to read the variable and adds no value of its own, so it is the same token reference 3.2.1 exempted in its bare spelling.
+- `shadcn/no-arbitrary-values` no longer reports a variable reference written with one of Tailwind's type hints, `text-[length:var(--theme-text-small)]`. The hint tells Tailwind how to read the variable and adds no value of its own, so it is the same token reference 3.2.1 exempted in its bare spelling.
 
-  A composite still reports: `border-[color:color-mix(in_oklab,var(--cs-border)_60%,transparent)]`, `bg-[color-mix(…)]` and `shadow-[inset_0_0_0_1px_var(--cs-text)]` all carry hardcoded parts.
+  A composite still reports: `border-[color:color-mix(in_oklab,var(--theme-border)_60%,transparent)]`, `bg-[color-mix(…)]` and `shadow-[inset_0_0_0_1px_var(--theme-text)]` all carry hardcoded parts.
 
 ### Changed
 
@@ -325,9 +338,9 @@ A breaking release: it deletes rules, exports and a bin so the package sits clos
 
 ### Fixed
 
-- `shadcn/no-arbitrary-values` no longer reports a class whose arbitrary value is one CSS variable reference. `text-[var(--cs-text)]` reads a design token, so calling it an off-token value inverted the rule, and its suggested fix, to use a theme token, was what the class already did. Upstream passes Tailwind v4's `text-(--cs-text)` shorthand for the same thing, which makes the bracket form an inconsistency rather than a policy. Measured in a repo whose design system is entirely `--cs-*` custom properties, this was 1,890 of 2,024 findings, and it took a clean package to 2,062 errors on upgrade.
+- `shadcn/no-arbitrary-values` no longer reports a class whose arbitrary value is one CSS variable reference. `text-[var(--theme-text)]` reads a design token, so calling it an off-token value inverted the rule, and its suggested fix, to use a theme token, was what the class already did. Upstream passes Tailwind v4's `text-(--theme-text)` shorthand for the same thing, which makes the bracket form an inconsistency rather than a policy.
 
-  A value that merely contains a variable still reports, because it still carries hardcoded parts: `shadow-[0_0_0_1px_var(--cs-border)]` and `p-[calc(var(--gap)*2)]` are both unchanged. Variant and important forms follow the class they qualify.
+  A value that merely contains a variable still reports, because it still carries hardcoded parts: `shadow-[0_0_0_1px_var(--theme-border)]` and `p-[calc(var(--gap)*2)]` are both unchanged. Variant and important forms follow the class they qualify.
 
   A repo with many arbitrary track expressions (`grid-cols-[minmax(0,1fr)_20rem]`, `top-[clamp(…)]`) still sees those. They are real findings with two real fixes: name the track in `@theme`, or pass `allow: ["layout"]` to the rule in your own config.
 

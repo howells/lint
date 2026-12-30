@@ -25,7 +25,7 @@ export default {
 
 Oxlint doesn't inherit `env` through `extends`, so name it from the preset you extend.
 
-Every file is limited to 600 lines, not counting blank lines and comments. Split a file that passes it by what its parts do.
+Core, React, Next and Playwright warn above 600 lines of code in a source or test file. Blank lines and comments don't count. `howells-check` prints the warning and exits 0 if there are no errors. Split a long file where its responsibilities separate.
 
 `oxfmt.config.ts`:
 
@@ -43,6 +43,22 @@ Scripts:
 ```
 
 Monorepo roots use `turbo run lint && howells-workspace-check`.
+
+## Optional provider checks
+
+The standard presets leave provider choices to each project. To use the Howells choices, including Fieldwork for web research and Motif for images, add `owners` after your preset in each applicable `oxlint.config.ts`.
+
+```ts
+import next from "@howells/lint/oxlint/next";
+import owners from "@howells/lint/oxlint/owners";
+
+export default {
+  env: next.env,
+  extends: [next, owners],
+};
+```
+
+See [Provider checks](./docs/owners.md) for the exact matches, test exemptions and an example using your own SDK.
 
 ## Architecture boundaries
 
@@ -70,7 +86,9 @@ These ship with the package:
 - [Wiring a consumer repo](./docs/consumer-wiring.md)
 - [Exports and presets](./docs/exports.md)
 - [GDP authorization proofs](./docs/gdp.md)
-- [Migrations](./MIGRATIONS.md) and [changelog](./CHANGELOG.md)
+- [Migrations](./MIGRATIONS.md)
+
+The [changelog](https://github.com/howells/lint/blob/main/CHANGELOG.md) is on GitHub.
 
 The `howells-lint` agent skill walks an agent through setup:
 

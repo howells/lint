@@ -1,8 +1,10 @@
-// One job, one owner. Scaffold's "One job, one owner" table is the source:
-// https://github.com/howells/scaffold/blob/main/docs/reference/stack-decisions.md
-// A real exception is a disable comment that gives the reason.
+import { defineConfig } from "oxlint";
 
-export const ownedJobs = [
+import { howellsJsPlugins } from "./boundaries.mjs";
+import { testFileGlobs } from "./test-files.mjs";
+
+// Only this optional preset chooses which tools to use.
+const owners = [
   {
     hosts: [
       "api.cloud.llamaindex.ai",
@@ -49,3 +51,10 @@ export const ownedJobs = [
     use: "Use @patternmode/stacksheet",
   },
 ];
+
+export default defineConfig({
+  jsPlugins: howellsJsPlugins,
+  // Tests can stub the provider and verify the exact URL sent to it.
+  overrides: [{ files: testFileGlobs, rules: { "howells/use-owner": "off" } }],
+  rules: { "howells/use-owner": ["error", { owners }] },
+});

@@ -6,6 +6,7 @@
 - `/oxlint/react`
 - `/oxlint/next`
 - `/oxlint/playwright` - an overlay for app end-to-end tests, or a standalone preset for a dedicated E2E package.
+- `/oxlint/owners` - optional [Howells provider checks](./owners.md) for a project that uses those SDKs.
 - `/oxlint/boundaries` - the workspace boundary rule alone, for configs that can't extend a standard preset.
 - `/oxlint/react-doctor-rules` - the React Doctor rule sets, for composing a config by hand.
 - `/oxlint/shadcn` - the shadcn plugin and `componentSourceOverride`.
@@ -22,29 +23,34 @@ Every Oxlint preset enforces the Howells workspace convention: apps under `apps/
 
 ## Binaries
 
-`howells-check` (oxfmt `--check` plus oxlint in one pass, both results reported, failing if either fails). A `!`-prefixed exclude or a quoted glob may be passed as a positional argument to any of these, and an exclude is translated into `--ignore-pattern` for Oxlint, which does not honour the positional form, `howells-fix` (oxfmt `--write` then oxlint `--fix`), `howells-oxlint`, `howells-oxfmt`, `howells-workspace-check`, `howells-workspace-fix`.
+`howells-check` runs Oxfmt `--check` and Oxlint, reports both results and fails if either fails. `howells-fix` runs Oxfmt `--write` then Oxlint `--fix`, limiting test-file fixes to whitespace. Use `howells-oxlint` and `howells-oxfmt` to run each tool separately. The workspace commands are `howells-workspace-check` and `howells-workspace-fix`.
+
+Pass directories, explicit files or quoted file globs to the file commands. For example, `howells-check 'src/**/*.{ts,tsx}' '!src/generated/**'` checks matching files outside the generated directory. The binaries expand file globs for Oxlint and translate `!` exclusions to `--ignore-pattern`. An unmatched glob selects nothing. A missing literal path fails.
+
+Prefer directories for large trees. Quoted file globs require an extra file discovery pass and pass the matched paths as arguments. Shell-expanded files are explicit paths and can bypass Git ignores. Keep globs quoted to let Oxlint apply its ignore rules during discovery.
+
+`howells-check` and `howells-fix` refuse raw Oxlint fix flags. Use `howells-fix` directly to apply fixes. The fixer also rejects `--no-ignore` and variants that disable command-line exclusions, since those exclusions protect tests.
 
 ## Preset composition rules
 
-- Core sets `max-lines` to 600 at `error`, not counting blank lines and comments, in source and test files alike. React, Next and Playwright inherit it. It is the one size limit; Ultracite leaves them all off. A file that has to be longer, such as a data table, takes `/* oxlint-disable max-lines -- <reason> */` at its top.
+- Core warns on `max-lines` above 600 lines in source and tests, excluding blank lines and comments. React, Next and standalone Playwright inherit it. Three.js projects get it from `[core, three]`. `howells-check` shows warnings and succeeds if there are no errors. `--quiet` hides warnings and `--deny-warnings` makes them fail the run.
 - Each app preset exports `env`. Oxlint does not inherit it through `extends`, so a consumer config names it: `env: core.env`. Without it `no-implied-eval` and `no-eval` miss calls through browser globals.
 - Core follows Ultracite in turning off, for `.js`, `.jsx`, `.cjs` and `.mjs` files, the type-aware rules that only typed code can pass.
 - Core takes `unicorn/no-array-method-this-argument` as Ultracite ships it. A Node `Readable.from(...).map(fn, { concurrency })` call reports, because the rule cannot tell a stream operator's options from an array `thisArg`; that line takes a disable comment with a reason.
 - Core enables `howells/no-runtime-dynamic-imports` with `{ allowLocalModules: true }`, inherited by React, Next and standalone Playwright. The plugin default is false. With the option on, `import("./chunk.ts")` is allowed when the specifier is a plain string literal starting `./` or `../` and the call has no second argument. Package names, `node:` builtins, `#` aliases, templates and computed specifiers report. The check is syntactic: it does not read the target file. Test files are exempt. Neither mode offers fixes.
 - Core permits callback-to-Promise constructors, inherited by React, Next and standalone Playwright. `promise/avoid-new` is opt-in because `Promise.withResolvers` is unavailable in some supported browsers. Executor-safety and other Promise correctness checks remain enabled; see the [3.10.0 adoption notes](../MIGRATIONS.md).
-- Core enables `howells/use-owner` with the list in `oxlint/owned-jobs.mjs`, inherited by React, Next and standalone Playwright. Each entry names what to use and the packages, hosts and specific endpoints it replaces. A rule for `openrouter.ai/api/v1/images` leaves chat and image model lookups alone. The rule checks imports, re-exports, `require` and URLs in strings and templates. Test files are exempt. The package that owns a job turns the rule off in its own config.
-
 - Core enables `howells/consistent-type-definitions` with the interface preference, inherited by React, Next and standalone Playwright. It replaces the native rule so explicit module/global augmentation interfaces remain mergeable in type mode. Move an existing preference to the new rule key without changing its value. Implicit-module ambiguity still reports without unsafe fixes; see the [3.10.0 adoption notes](../MIGRATIONS.md).
 - Core turns `unicorn/prefer-import-meta-properties` off. Its fix rewrites `fileURLToPath(import.meta.url)` to `import.meta.filename`, which bundlers leave undefined. A Node-only repo can turn it back on.
 - Core enables GDP by default, so React, Next and standalone Playwright inherit it. It uses Ultracite's GDP rules and overrides unchanged, with the pinned plugin resolved from this package. Every type assertion except `as const` is rejected outside trusted modules under `proofs/` and branded-ID constructors under `lib/ids.ts`, including in projects without GDP application code. See [GDP usage](./gdp.md).
 - The Playwright export turns the Vitest rules off across the lane it governs, because Ultracite scopes them to `*.spec.*` and two of them can't be satisfied by a Playwright spec. The disable only takes effect in an override entry that also names `plugins: ["vitest"]` - Oxlint drops a rule entry whose plugin isn't in scope and reports nothing. `playwrightOverride(files)` carries all three parts; use it rather than assembling one by hand.
 - The React and Next presets load the shadcn plugin and enable two of its six rules: `no-arbitrary-values` (warn, with the layout category and lone CSS-variable references allowed) and `require-static-classes` (error). Those two need no project configuration and stay silent without Tailwind. The severity split is deliberate: what survives the arbitrary-value allowances needs a judgement call, so at error it gates every upgrade behind unrelated work.
-- The other four shadcn rules (`no-restyle`, `no-inline-styles`, `no-unknown-classes`, `no-raw-colors`) each enforce a policy only a consumer holds. `no-restyle` alone, with no `contracts`, was proxy-counted at roughly 1,480, 634 and 246 existing overrides in three repos, and the layout allowance wasn't measured. Don't move one into a preset.
+- The other four shadcn rules (`no-restyle`, `no-inline-styles`, `no-unknown-classes`, `no-raw-colors`) each enforce a policy only a consumer holds. Configure them in the project that owns the design system.
 - `componentSourceOverride(files)` stops the call-site rules at the component directory, including `require-static-classes`, which can't read a prop-forwarding wrapper and so is unsatisfiable there.
 - The core preset extends Ultracite core, Vitest, GDP and anti-slop, in that order. Anti-slop must stay last: it disables `typescript/consistent-indexed-object-style` and `unicorn/no-immediate-mutation`, which deadlock against `anti-slop/no-known-value-widening`.
 
 ## Opt-in rules a consumer enables itself
 
+- `howells/use-owner` reports packages, hosts and endpoints that bypass a chosen SDK. Choose [the Howells list or your own](./owners.md).
 - `howells/no-raw-jsx-elements` bans lowercase JSX host elements so markup renders only design-system components. No preset enables it; a consumer adds it with an `allow` list, and a Next root shell needs `html` and `body`.
 - `howells/no-raw-type-utilities` bans Tailwind typographic utilities outside the project's own `allow` list of type tokens. Colour, alignment and wrapping aren't governed by default; add them to `match` to police them.
 - `howells/no-raw-motion-namespace` bans the full animation namespace so components render the lazy primitives instead. `namespace`, `replacement` and `allowIn` are all options; `allowIn` exempts the module that owns the namespace.

@@ -26,24 +26,22 @@ export const shadcnJsPlugins = [
 // passes, so the fix is the shape the codebase already uses.
 //
 // The `allow` entry exempts a bracket that holds one CSS variable reference and
-// nothing else. `text-[var(--cs-text)]` reads a design token, so reporting it as
+// nothing else. `text-[var(--theme-text)]` reads a design token, so reporting it as
 // an off-token value inverts the rule's own intent, and the suggested fix — use
 // a theme token — is what the class already does. Upstream agrees in one of the
-// two spellings: Tailwind v4's shorthand `text-(--cs-text)` is documented as a
+// two spellings: Tailwind v4's shorthand `text-(--theme-text)` is documented as a
 // variable shorthand rather than an arbitrary value and passes untouched, while
-// the older bracket form of the same thing errors. Measured in a repo whose
-// design system is entirely `--cs-*` custom properties, this was 1,890 of 2,024
-// findings.
+// the older bracket form of the same thing errors.
 //
 // The second entry covers the same reference written with one of Tailwind's
-// type hints, `text-[length:var(--cs-text-small)]`. The hint tells Tailwind how
+// type hints, `text-[length:var(--theme-text-small)]`. The hint tells Tailwind how
 // to read the variable; it adds no value of its own.
 //
 // Both patterns are anchored so that the bracket holds a variable reference and
 // nothing else. A value that merely contains one still reports, because it
 // still carries hardcoded parts:
-// `shadow-[inset_0_0_0_1px_var(--cs-text)]`, `p-[calc(var(--gap)*2)]` and
-// `border-[color:color-mix(in_oklab,var(--cs-border)_60%,transparent)]` are all
+// `shadow-[inset_0_0_0_1px_var(--theme-text)]`, `p-[calc(var(--gap)*2)]` and
+// `border-[color:color-mix(in_oklab,var(--theme-border)_60%,transparent)]` are all
 // covered. Variant and important forms of an exempt class are exempt with it.
 // `layout` is allowed because the layout values repos actually write have no
 // token to move to. Measured across the consumer repos, the arbitrary values
@@ -68,8 +66,7 @@ export const shadcnJsPlugins = [
 // move to, and `transition-[outline-color]` names a CSS property rather than a
 // design value at all. A repo cannot reach zero without either a judgement call
 // or a suppression, so at error severity the rule gates every upgrade behind
-// unrelated work. It is the only warning in core, React and Next: every other
-// rule there is at error or off, as Ultracite ships them.
+// unrelated work.
 //
 // Consumers run `howells-check`, which does not pass `--deny-warnings`, so a
 // warning prints with its suggested replacement and exits 0. Add
@@ -77,8 +74,7 @@ export const shadcnJsPlugins = [
 // a repo whose design system is tight enough to hold it.
 //
 // `require-static-classes` stays at error. It reports a className no rule can
-// read, there are roughly 50 across every consumer repo, and each has a
-// mechanical fix in `cn()`.
+// read. Use `cn()` to combine static classes.
 export const shadcnRules = {
   "shadcn/no-arbitrary-values": [
     "warn",
@@ -113,9 +109,7 @@ export const designSystemRuleNames = [
 // props` and then `<Badge {...rest} />` reports on the rest element: the rule
 // does not see that `className` was destructured out, so it treats `rest` as a
 // path an unchecked class could take. That is the shape of every component in
-// a design-system directory, so the rule is unsatisfiable there. Measured in
-// patternmode, where it was the one finding blocking the 3.2.5 upgrade and
-// needed a bespoke override. Upstream's own Oxlint preset (via Ultracite 7.12)
+// a design-system directory, so the rule is unsatisfiable there. Upstream
 // turns it off in the component directory for the same reason, citing variant
 // functions passed as class values. Call sites keep the rule, which is where a
 // className the linter cannot read is a real problem.

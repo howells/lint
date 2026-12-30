@@ -7,6 +7,7 @@ import { test } from "node:test";
 import core from "../oxlint/core.mjs";
 import gdp from "../oxlint/gdp.mjs";
 import next from "../oxlint/next.mjs";
+import owners from "../oxlint/owners.mjs";
 import playwright from "../oxlint/playwright.mjs";
 import react from "../oxlint/react.mjs";
 import shadcn from "../oxlint/shadcn.mjs";
@@ -44,7 +45,7 @@ test("every app preset exports the env a consumer has to name itself", async () 
   }
 });
 
-test("core reports a file over 600 lines, not counting blank lines and comments", async () => {
+test("core warns above 600 lines of code in source and tests", async () => {
   const root = await makeFixtureRoot();
   const statements = (count) =>
     Array.from({ length: count }, (_, index) => `export const n${index} = 1;`);
@@ -62,12 +63,16 @@ test("core reports a file over 600 lines, not counting blank lines and comments"
     await writeFixture(root, "src/over-limit.test.ts", spaced(statements(601)));
 
     const result = await runOxlint(root);
-    const files = diagnosticsForRule(result.stdout, "eslint(max-lines)").map(
-      (diagnostic) => path.basename(diagnostic.filename)
-    );
+    const findings = diagnosticsForRule(result.stdout, "eslint(max-lines)");
 
-    assert.equal(result.status, 1);
-    assert.deepEqual(files.sort(), ["over-limit.test.ts", "over-limit.ts"]);
+    assert.equal(result.status, 0, result.stdout);
+    assert.deepEqual(
+      findings.map(({ filename }) => path.basename(filename)).sort(),
+      ["over-limit.test.ts", "over-limit.ts"]
+    );
+    for (const finding of findings) {
+      assert.equal(finding.severity, "warning");
+    }
   } finally {
     await rm(root, { force: true, recursive: true });
   }
@@ -635,16 +640,8 @@ test("core preset carries anti-slop and the Vitest rules", () => {
   assert.ok(vitestRules.length > 40);
 });
 
-// RUL-251. `vitest/prefer-to-be-truthy` and `vitest/prefer-to-be-falsy` carry
-// autofixes that change what a test asserts: `toBe(true)` fails on "yes" and on
-// 1, `toBeTruthy()` passes both. Because `howells-fix` runs from a pre-commit
-// hook in every consumer, the rewrite lands in a commit nobody reviewed — 276
-// assertions in one repo, 121 in motif, one of which broke an env test.
-//
-// This asserts the fixer's output, not the rule table, because severity does
-// not stop a fix: motif had both rules at "warn" and its tests were rewritten
-// anyway. Whatever a later Ultracite bump does to the defaults, the only
-// question that matters is whether a `toBe(true)` survives the fixer.
+// An exact boolean assertion rejects "yes" and 1. A truthiness check accepts
+// both. Even a warning can apply a fix, so check the actual output here.
 test("the fixer leaves an exact boolean assertion alone", async () => {
   const root = await makeFixtureRoot();
   const source =
@@ -718,13 +715,6 @@ test("core preset reports anti-slop and Vitest findings on real files", async ()
   }
 });
 
-// RUL-244. Ultracite scopes its Vitest rules to `*.test.*`, `*.spec.*` and
-// `__tests__` through an override, and a Playwright spec matches. The rules
-// then lint against a runner that is not there:
-// `vitest/consistent-test-filename` demands the rename that Playwright's own
-// project matching forbids. No call site can fix that, so the overlay owes the
-// lane the exemption rather than leaving each consumer to write suppressions.
-
 const MANIFEST_READING_RULES = [
   "sonarjs/no-default-utility-imports",
   "sonarjs/no-forced-browser-interaction",
@@ -739,6 +729,7 @@ test("no preset loads a manifest-reading plugin", () => {
     ["core", core],
     ["gdp", gdp],
     ["next", next],
+    ["owners", owners],
     ["playwright", playwright],
     ["react", react],
     ["shadcn", shadcn],

@@ -13,9 +13,9 @@ State at the start that you are using the `howells-lint` skill.
 
 ## The trap this exists for
 
-Oxlint discovers only `oxlint.config.ts` and `oxlint.config.mts`. A config named `oxlint.config.mjs`, `.js`, `.cjs` or `oxlint.config.json` is never read, the run is quiet, and it exits 0. One large repo linted on Oxlint's defaults for months with 27 such files; five sibling repos had the same. A repo that depends on `@howells/lint` with no config at all is in the same state and looks identical from outside.
+Use `oxlint.config.ts` or `oxlint.config.mts` for automatic discovery of a JavaScript or TypeScript config. A project that depends on `@howells/lint` without loading a preset can pass on Oxlint's defaults.
 
-`@howells/lint` 3.3.x passes an ignored spelling with `--config` and prints a warning, which loads the preset but pins one config for the whole run and defeats nested per-package discovery. The rename is still the fix.
+The wrappers can pass an otherwise ignored spelling such as `oxlint.config.mjs` with `--config` and print a warning. This pins one config for the whole run and defeats nested per-package discovery. Rename it to `oxlint.config.ts`.
 
 ## Setup, in order
 
@@ -34,7 +34,7 @@ Before renaming or deleting any lint or format config, search the repo for its f
 
 4. `oxfmt.config.ts` that re-exports or spreads `@howells/lint/oxfmt`. Oxfmt has no `extends` key; an object it does not recognise formats to its defaults in silence.
 5. Scripts: `"lint": "howells-check ."` and `"lint:fix": "howells-fix ."`. No `--config` in a monorepo package script: it defeats nested discovery.
-6. Verify by running `pnpm lint` and reading the rule names in the output. A run that shows only `typescript(...)` and `eslint(...)` and never `anti-slop(...)` or `unicorn(...)` has not loaded the preset.
+6. Run `pnpm lint`. Check config discovery warnings and verify a representative rule in each package. A clean run alone cannot prove which preset loaded.
 
 Minimal config:
 
@@ -48,6 +48,8 @@ export default {
 ```
 
 Oxlint doesn't inherit `env` through `extends`, so a config without that line misses browser globals.
+
+For projects that use the Howells provider choices, add `import owners from "@howells/lint/oxlint/owners";` and append `owners` to each applicable preset list, for example `extends: [next, owners]`. Use `extends` in nested packages, since re-exporting a whole preset exposes root-only options. The overlay is optional as of 4.4.0. It suggests Fieldwork or Motif for direct provider imports and URL literals, and exempts tests. Keep SDK implementations free to call their own providers. See [provider checks](https://github.com/howells/lint/blob/main/docs/owners.md) for the full list and custom rules.
 
 The `howells-*` bins pass the preset's ignore list (build output, generated files, lockfiles) to Oxlint themselves. A config that sets `ignorePatterns` owns the whole list instead: spread `ignorePatterns` from `@howells/lint/oxlint/core` into it, and re-include source that lives in a `build/` or `out/` directory with a `!` entry.
 
@@ -63,7 +65,7 @@ The `howells-*` bins pass the preset's ignore list (build output, generated file
 Expect tens of thousands of findings in a repo that has never had the preset.
 
 1. Fix by rule, with a codemod (ts-morph) per rule, one commit and one typecheck-plus-test run per rule. Order by count. Rules whose autofix changes behaviour and must be checked against the test suite: `sort-vars`, `unicorn/no-useless-undefined`, `typescript/consistent-type-definitions`, `unicorn/catch-error-name`, `typescript/no-unnecessary-type-assertion`, `typescript/promise-function-async`, `new-cap`, `vitest/prefer-strict-equal`, `vitest/prefer-called-with`, `vitest/prefer-describe-function-title`, `vitest/prefer-import-in-mock`.
-2. `max-lines` stops a file at 600 lines, not counting blank lines and comments. Split by what the parts do, into files that each have one job; don't cut a file in half to get under the number, and don't leave a file that only re-exports. Check that every top-level piece still exists afterwards.
+2. `max-lines` warns above 600 lines in source and tests, excluding blank lines and comments. Keep warnings visible. Check script flags such as `--quiet` and local overrides. Split by responsibility, preserve behavior and verify the result. Avoid arbitrary cuts and files that only re-export.
 3. Rules that need a human sentence per site burn down as files are touched: `anti-slop/require-safety-comment-for-type-assertion`, `typescript/strict-boolean-expressions`.
 
 ## Scripts

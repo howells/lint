@@ -1,5 +1,5 @@
 // Each job names one owner and the packages, hosts or endpoints that bypass it.
-// Presets use the table in `owned-jobs.mjs`. Consumers can supply their own.
+// The rule itself has no provider list.
 
 const isFromPackage = (specifier, name) =>
   specifier === name || specifier.startsWith(`${name}/`);
@@ -33,23 +33,32 @@ export function createUseOwnerRule(context) {
     }
   }
 
-  function checkUrl(node, text) {
+  function checkUrl(node, text, interpolated = false) {
     if (!/^https?:\/\//iu.test(text)) {
+      return;
+    }
+    // A substitution can still change the host until a path, query or
+    // fragment starts. An exact path is only fixed at the query or fragment.
+    if (interpolated && !/^https?:\/\/[^/?#]+[/?#]/iu.test(text)) {
       return;
     }
     const url = URL.parse(text);
     if (!url) {
       return;
     }
-    const endpoint = url.hostname + url.pathname.replace(/\/$/u, "");
+    const endpoint =
+      interpolated && !/[?#]/u.test(text)
+        ? undefined
+        : url.hostname + url.pathname.replace(/\/$/u, "");
     const owner = owners.find(
       ({ hosts, endpoints }) =>
-        hosts?.includes(url.hostname) || endpoints?.includes(endpoint)
+        hosts?.includes(url.hostname) ||
+        (endpoint && endpoints?.includes(endpoint))
     );
     if (owner) {
-      const target = owner.endpoints?.includes(endpoint)
-        ? endpoint
-        : url.hostname;
+      const target = owner.hosts?.includes(url.hostname)
+        ? url.hostname
+        : endpoint;
       context.report({
         message: `${owner.use} instead of calling ${target}.`,
         node,
@@ -78,7 +87,7 @@ export function createUseOwnerRule(context) {
       }
     },
     TemplateLiteral(node) {
-      checkUrl(node, node.quasis[0]?.value.raw ?? "");
+      checkUrl(node, node.quasis[0].value.cooked, node.expressions.length > 0);
     },
   };
 }

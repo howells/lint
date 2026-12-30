@@ -1,6 +1,6 @@
 {
   "name": "@howells/lint",
-  "version": "4.3.1",
+  "version": "4.4.0",
   "description": "Pinned Oxlint/Oxfmt, Ultracite, and React Doctor presets for Howells projects.",
   "keywords": [],
   "homepage": "https://github.com/howells/lint#readme",
@@ -54,6 +54,10 @@
     "./oxlint/next": {
       "types": "./oxlint/next.d.mts",
       "default": "./oxlint/next.mjs"
+    },
+    "./oxlint/owners": {
+      "types": "./oxlint/owners.d.mts",
+      "default": "./oxlint/owners.mjs"
     },
     "./oxlint/boundaries": {
       "types": "./oxlint/boundaries.d.mts",

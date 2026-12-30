@@ -238,8 +238,7 @@ test("componentSourceOverride stops the call-site rules at the component directo
 // `text-[var(--token)]` reads a design token, so reporting it as an off-token
 // value inverts the rule. Upstream passes Tailwind v4's `text-(--token)`
 // shorthand for the same thing, which is why this is a defect rather than a
-// policy. Measured at 1,890 of 2,024 findings in a repo whose design system is
-// entirely CSS custom properties.
+// policy.
 test("React preset exempts a class whose arbitrary value is one variable reference", async () => {
   const root = await makeFixtureRoot();
 
@@ -252,7 +251,7 @@ test("React preset exempts a class whose arbitrary value is one variable referen
     await writeFixture(
       root,
       "src/tokens.tsx",
-      'export const Tokens = () => (\n  <div>\n    <p className="text-[var(--cs-text)]">token</p>\n    <p className="md:bg-[var(--cs-surface)]">token, variant</p>\n    <p className="text-(--cs-text)">token, v4 shorthand</p>\n    <p className="text-[length:var(--cs-small)]">token, type hint</p>\n    <p className="border-[color:var(--cs-border)]">token, type hint</p>\n    <p className="border-[color:color-mix(in_oklab,var(--cs-border)_60%,transparent)]">composite</p>\n    <p className="shadow-[0_0_0_1px_var(--cs-border)]">mixed</p>\n    <p className="p-[calc(var(--gap)*2)]">calc</p>\n    <p className="rounded-[3px]">hardcoded</p>\n    <p className="max-w-[68ch]">layout, no scale equivalent</p>\n    <p className="grid-cols-[minmax(0,1fr)_392px]">layout track</p>\n  </div>\n);\n'
+      'export const Tokens = () => (\n  <div>\n    <p className="text-[var(--theme-text)]">token</p>\n    <p className="md:bg-[var(--theme-surface)]">token, variant</p>\n    <p className="text-(--theme-text)">token, v4 shorthand</p>\n    <p className="text-[length:var(--theme-small)]">token, type hint</p>\n    <p className="border-[color:var(--theme-border)]">token, type hint</p>\n    <p className="border-[color:color-mix(in_oklab,var(--theme-border)_60%,transparent)]">composite</p>\n    <p className="shadow-[0_0_0_1px_var(--theme-border)]">mixed</p>\n    <p className="p-[calc(var(--gap)*2)]">calc</p>\n    <p className="rounded-[3px]">hardcoded</p>\n    <p className="max-w-[68ch]">layout, no scale equivalent</p>\n    <p className="grid-cols-[minmax(0,1fr)_392px]">layout track</p>\n  </div>\n);\n'
     );
 
     const result = await runOxlint(root);

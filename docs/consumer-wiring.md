@@ -7,6 +7,12 @@
 5. Monorepo roots only: `"lint": "turbo run lint && howells-workspace-check"` and `"lint:fix": "turbo run lint:fix && howells-workspace-fix"`. Never put workspace lint in an individual package or a single-package app, and call `pnpm lint` rather than `turbo lint`, which bypasses it. Where packages import each other through built output, give the Turbo `lint` task `dependsOn: ["^build"]` as `typecheck` has: type-aware lint resolves sibling types from `dist`, so without it a clean clone reports errors that a machine with stale build output hides.
 6. Verify with `pnpm lint`.
 
+## File length and provider checks
+
+Core, React, Next and standalone Playwright warn above 600 lines of code by default, including in tests. A normal `howells-check .` prints the warning without failing on it. Look for local `max-lines` settings, suppressions or `--quiet` if the warning is missing. `--deny-warnings` makes warnings fail the check.
+
+Projects using the [Howells provider list](./owners.md) add `owners` after their base preset in every relevant config. A plain preset leaves provider selection open. In a monorepo, use `extends: [core]` or the equivalent in nested configs. Re-exporting the whole preset there also sets root-only options such as `typeAware`, which Oxlint rejects when run from the root. Avoid pinning `--config` across packages with different policies.
+
 ## Config discovery
 
 `howells-oxfmt`, `howells-check` and `howells-fix` discover `oxfmt.config.*` upwards from the cwd and fall back to the packaged preset. An explicit `--config` on `howells-oxfmt` always wins; on `howells-check` and `howells-fix` the config flag is reserved for Oxlint.

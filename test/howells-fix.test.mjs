@@ -110,6 +110,32 @@ test("reports a fixable finding in a test file without rewriting it", async () =
   );
 });
 
+test("the fixer refuses flags that defeat the test-file protections before writing", async () => {
+  const source = "export const values=new Set([...[1, 2]])\n";
+  for (const flag of [
+    "--no-ignore",
+    "--no-ignore=cli,vcs",
+    "--no-ignore=all",
+    "--fix",
+    "--fix-dangerously",
+    "--fix-suggestions",
+  ]) {
+    const result = await runFix({ "copy.test.mjs": source }, [flag, "*.mjs"]);
+    assert.equal(result.status, 2, result.output);
+    assert.match(result.output, /test files/u);
+    assert.equal(result.contents["copy.test.mjs"], source);
+  }
+  const scoped = await runFix({ "copy.test.mjs": source }, [
+    "--no-ignore=vcs,config",
+    "*.mjs",
+  ]);
+  assert.match(scoped.output, /no-useless-spread/u);
+  assert.equal(
+    scoped.contents["copy.test.mjs"],
+    "export const values = new Set([...[1, 2]]);\n"
+  );
+});
+
 // Blank lines cannot change what an assertion asserts, so the whitespace-only
 // rules in `oxlint/test-whitespace.mjs` are fixed in test files too. The
 // spread beside them stays as written.

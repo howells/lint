@@ -37,7 +37,7 @@ const execPnpm = (args, options) => {
   return execFileAsync("pnpm", args, options);
 };
 
-test("packed package installs without ESLint or TypeScript and loads the Next, Playwright, shadcn, GDP and boundary presets", async () => {
+test("packed presets load in a consumer without ESLint or TypeScript", async () => {
   const root = await realpath(
     await mkdtemp(path.join(tmpdir(), "howells-lint-consumer-"))
   );
@@ -274,6 +274,52 @@ test("packed package installs without ESLint or TypeScript and loads the Next, P
       `${boundaryResult.stdout}${boundaryResult.stderr}`,
       /boundaries\(dependencies\)/
     );
+
+    // A nested config chooses its own preset. An opt-in at the root must
+    // neither leak into a plain package nor mask a missing plugin there.
+    const project = path.join(root, "workspace");
+    const app = path.join(project, "app");
+    const sdk = path.join(project, "sdk");
+    const config = `import next from "@howells/lint/oxlint/next";
+import owners from "@howells/lint/oxlint/owners";
+
+export default {
+  env: next.env,
+  extends: [next, owners],
+};
+`;
+    for (const directory of [project, app, sdk]) {
+      await mkdir(directory);
+      await writeFile(
+        path.join(directory, "oxlint.config.ts"),
+        directory === sdk
+          ? 'import core from "@howells/lint/oxlint/core";\nexport default { env: core.env, extends: [core] };\n'
+          : config
+      );
+      await writeFile(
+        path.join(directory, "image.ts"),
+        'export const image = "https://openrouter.ai/api/v1/images";\n'
+      );
+    }
+    const checkBin = path.join(
+      root,
+      "node_modules",
+      "@howells",
+      "lint",
+      packageJson.bin["howells-check"]
+    );
+    const result = await execFileAsync(
+      process.execPath,
+      [checkBin, "image.ts", "app/image.ts", "sdk/image.ts"],
+      { cwd: project }
+    ).catch((error) => error);
+    const output = `${result.stdout}${result.stderr}`;
+    assert.equal(result.code, 1, output);
+    assert.equal(output.match(/howells\(use-owner\)/gu)?.length, 2, output);
+    assert.match(output, /app[/\\]image\.ts/u);
+    assert.doesNotMatch(output, /sdk[/\\]image\.ts/u);
+    assert.match(output, /@howells\/motif-sdk/u);
+    await execFileAsync(process.execPath, [checkBin, "image.ts"], { cwd: sdk });
   } finally {
     await rm(root, { force: true, recursive: true });
   }

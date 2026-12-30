@@ -21,7 +21,6 @@ import {
   oxlintExcludeArgs,
   partitionOxlintArgs,
   pathTargets,
-  withOxlintExcludes,
 } from "../bin/parse-oxlint-args.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -29,7 +28,6 @@ const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   ".."
 );
-const checkBin = path.join(repoRoot, "bin", "howells-check.mjs");
 const corePresetUrl = pathToFileURL(
   path.join(repoRoot, "oxlint", "core.mjs")
 ).href;
@@ -85,20 +83,20 @@ async function makeConsumerFixture(srcFiles) {
   return root;
 }
 
-async function runCheck(root, args) {
+async function runBin(binName, args, root) {
+  const binPath = path.join(repoRoot, "bin", `${binName}.mjs`);
+
   try {
     const { stdout, stderr } = await execFileAsync(
       process.execPath,
-      [checkBin, ...args],
-      {
-        cwd: root,
-      }
+      [binPath, ...args],
+      { cwd: root }
     );
-    return { status: 0, output: `${stdout}${stderr}` };
+    return { output: `${stdout}${stderr}`, status: 0 };
   } catch (error) {
     return {
-      status: error.code,
       output: `${error.stdout ?? ""}${error.stderr ?? ""}`,
+      status: error.code,
     };
   }
 }
@@ -133,7 +131,7 @@ test("howells-check applies the auto-discovered preset and runs type-aware rules
   });
 
   try {
-    const result = await runCheck(root, ["src"]);
+    const result = await runBin("howells-check", ["src"], root);
 
     assert.notEqual(result.status, 0);
     assert.doesNotMatch(result.output, /Failed to (load|parse)/);
@@ -142,6 +140,60 @@ test("howells-check applies the auto-discovered preset and runs type-aware rules
     await rm(root, { force: true, recursive: true });
   }
 });
+
+for (const presets of [
+  ["core"],
+  ["react"],
+  ["next"],
+  ["playwright"],
+  ["core", "three"],
+]) {
+  test(`${presets.join(" + ")} shows a non-blocking size warning without imposing an owner`, async () => {
+    const source = Array.from(
+      { length: 600 },
+      (_, index) => `export const value${index} = ${index};`
+    );
+    source.push('export const url = "https://api.remove.bg/v1.0/removebg";');
+    const root = await makeConsumerFixture({
+      "src/long.ts": source.join("\n") + "\n",
+    });
+
+    try {
+      await writeFile(
+        path.join(root, "oxlint.config.ts"),
+        [
+          ...presets.map((name) => {
+            const url = new URL(`../oxlint/${name}.mjs`, import.meta.url);
+            return `import ${name} from "${url}";`;
+          }),
+          `export default { env: ${presets[0]}.env, extends: [${presets.join(", ")}] };`,
+          "",
+        ].join("\n")
+      );
+
+      const result = await runBin("howells-check", ["src"], root);
+      assert.equal(result.status, 0, result.output);
+      assert.match(result.output, /eslint\(max-lines\)/u);
+      assert.match(result.output, /601/u);
+      assert.doesNotMatch(result.output, /use-owner/u);
+
+      if (presets.at(-1) === "core") {
+        const glob = await runBin("howells-check", ["src/**/*.ts"], root);
+        assert.equal(glob.status, 0, glob.output);
+        assert.match(glob.output, /eslint\(max-lines\)/u);
+        const strict = await runBin(
+          "howells-check",
+          ["--deny-warnings", "src"],
+          root
+        );
+        assert.equal(strict.status, 1, strict.output);
+        assert.match(strict.output, /eslint\(max-lines\)/u);
+      }
+    } finally {
+      await rm(root, { force: true, recursive: true });
+    }
+  });
+}
 
 test("howells-check reports formatter and linter failures in one run", async () => {
   const root = await makeConsumerFixture({
@@ -152,7 +204,7 @@ test("howells-check reports formatter and linter failures in one run", async () 
   });
 
   try {
-    const result = await runCheck(root, ["src"]);
+    const result = await runBin("howells-check", ["src"], root);
 
     assert.notEqual(result.status, 0);
     assert.match(result.output, /Format issues found/);
@@ -172,7 +224,11 @@ test("howells-check forwards space-form value flags to Oxlint", async () => {
     // `json` is the value of --format, not a lint target. If it were mistaken
     // for a target, Oxlint would fail resolving a path named "json" and never
     // emit JSON diagnostics.
-    const result = await runCheck(root, ["--format", "json", "src"]);
+    const result = await runBin(
+      "howells-check",
+      ["--format", "json", "src"],
+      root
+    );
 
     assert.notEqual(result.status, 0);
     assert.match(result.output, /"diagnostics"/);
@@ -186,24 +242,6 @@ test("howells-check forwards space-form value flags to Oxlint", async () => {
 // resolved to an empty path set, which every binary but `howells-fix` treated
 // as a failure. That blocked any regenerate-only commit in a pre-commit hook,
 // forcing `--no-verify` and switching off every other check with it.
-async function runBin(binName, args, root) {
-  const binPath = path.join(repoRoot, "bin", `${binName}.mjs`);
-
-  try {
-    const { stdout, stderr } = await execFileAsync(
-      process.execPath,
-      [binPath, ...args],
-      { cwd: root }
-    );
-    return { output: `${stdout}${stderr}`, status: 0 };
-  } catch (error) {
-    return {
-      output: `${error.stdout ?? ""}${error.stderr ?? ""}`,
-      status: error.code,
-    };
-  }
-}
-
 test("an empty path set succeeds for every binary", async () => {
   const root = await mkdtemp(path.join(fixtureBase, "empty-"));
 
@@ -375,9 +413,27 @@ test("an explicit --config still wins", async () => {
   }
 });
 
-test("a pattern target is not a path, so nothing checks it on disk", () => {
-  // An exclude and a glob are both documented positional patterns, and neither
-  // can exist on disk.
+test("howells-check refuses write flags before touching matching files", async () => {
+  const source = "export const copy = new Set([...[1, 2]]);\n";
+  const root = await makeConsumerFixture({ "src/copy.ts": source });
+  try {
+    const result = await runBin(
+      "howells-check",
+      ["--fix", "src/**/*.ts"],
+      root
+    );
+    assert.equal(result.status, 2, result.output);
+    assert.match(result.output, /howells-fix/u);
+    assert.equal(
+      await readFile(path.join(root, "src/copy.ts"), "utf8"),
+      source
+    );
+  } finally {
+    await rm(root, { force: true, recursive: true });
+  }
+});
+
+test("positional patterns are exempt from missing-path checks", () => {
   assert.equal(isPatternTarget("!src/generated/font.json"), true);
   assert.equal(isPatternTarget("src/**/*.ts"), true);
   assert.equal(isPatternTarget("src/a?.ts"), true);
@@ -394,18 +450,10 @@ test("an exclude reaches Oxlint as the flag it honours", () => {
     "src/skip.ts",
   ]);
   assert.deepEqual(pathTargets(["src", "!src/skip.ts"]), ["src"]);
-  assert.deepEqual(withOxlintExcludes(["src", "!src/skip.ts"]), [
-    "src",
-    "--ignore-pattern",
-    "src/skip.ts",
-  ]);
-  // A value that follows a space-form flag is never mistaken for a target, so a
-  // config path that happens to start with `!` is left alone.
-  assert.deepEqual(withOxlintExcludes(["--config", "!odd.config.ts", "src"]), [
-    "--config",
-    "!odd.config.ts",
-    "src",
-  ]);
+  assert.deepEqual(partitionOxlintArgs(["--config", "!odd.config.ts", "src"]), {
+    options: ["--config", "!odd.config.ts"],
+    targets: ["src"],
+  });
 });
 
 test("an exclude pattern passes, excludes, and still leaves a typo failing", async () => {
@@ -565,6 +613,102 @@ test("a quoted glob target does not fail as a missing path", async () => {
 
     assert.equal(result.status, 0, result.output);
     assert.doesNotMatch(result.output, /no such path/);
+  } finally {
+    await rm(root, { force: true, recursive: true });
+  }
+});
+
+test("quoted globs lint the matches, respect excludes and never widen an empty selection", async () => {
+  const bad = "export function stop() {\n  debugger;\n}\n";
+  const root = await makeConsumerFixture({
+    "src/route/[id]/index.ts": bad,
+    "src/keep.ts": "export const keep = 1;\n",
+    "outside.ts": bad,
+  });
+  try {
+    for (const bin of ["howells-check", "howells-oxlint", "howells-fix"]) {
+      const match = await runBin(bin, ["src/**/*.{ts,js}"], root);
+      assert.equal(match.status, 1, match.output);
+      assert.match(match.output, /no-debugger/u);
+      assert.doesNotMatch(match.output, /outside\.ts/u);
+      for (const targets of [
+        ["src/**/*.ts", "!src/route/**"],
+        ["missing/**/*.ts"],
+      ]) {
+        const clean = await runBin(bin, targets, root);
+        assert.equal(clean.status, 0, clean.output);
+        assert.doesNotMatch(clean.output, /no-debugger/u);
+      }
+    }
+  } finally {
+    await rm(root, { force: true, recursive: true });
+  }
+});
+
+test("a glob keeps lint fixes out of tests, including literal route brackets", async () => {
+  const source = "const copy = new Set([...[1, 2]]);\n\nexport { copy };\n";
+  const root = await makeConsumerFixture({
+    "src/[id]/copy.mjs": source,
+    "src/[id]/copy.test.mjs": source,
+  });
+  try {
+    const result = await runBin("howells-fix", ["src/**/*.mjs"], root);
+    assert.match(result.output, /copy\.test\.mjs.+no-useless-spread/su);
+    assert.equal(
+      await readFile(path.join(root, "src/[id]/copy.test.mjs"), "utf8"),
+      source
+    );
+    assert.match(
+      await readFile(path.join(root, "src/[id]/copy.mjs"), "utf8"),
+      /new Set\(\[1, 2\]\)/u
+    );
+  } finally {
+    await rm(root, { force: true, recursive: true });
+  }
+});
+
+test("globs and directories both leave ignored files untouched", async () => {
+  const source = "export const values = new Set([...[1, 2]]);\n";
+  const ignored = [
+    "src/ignore-me/copy.ts",
+    "src/ignore-me/copy.test.ts",
+    "src/generated/copy.ts",
+    "src/dist/copy.ts",
+  ];
+  const root = await makeConsumerFixture({
+    ".gitignore": "src/ignore-me/\n",
+    "src/plain/copy.ts": source,
+    "src/[id]/copy.ts": source,
+    ...Object.fromEntries(ignored.map((file) => [file, source])),
+  });
+  try {
+    for (const target of ["src/**/*.ts", "src"]) {
+      const list = await runBin(
+        "howells-oxlint",
+        ["--debug", "files", target],
+        root
+      );
+      assert.equal(list.status, 0, list.output);
+      assert.match(list.output, /plain[/\\]copy\.ts/u);
+      assert.match(list.output, /\[id\][/\\]copy\.ts/u);
+      assert.doesNotMatch(list.output, /ignore-me|generated|dist[/\\]/u);
+      const fix = await runBin("howells-fix", [target], root);
+      assert.doesNotMatch(fix.output, /ignore-me|generated|dist[/\\]/u);
+      for (const file of ignored) {
+        assert.equal(
+          await readFile(path.join(root, file), "utf8"),
+          source,
+          file
+        );
+      }
+      for (const file of ["src/plain/copy.ts", "src/[id]/copy.ts"]) {
+        assert.equal(
+          await readFile(path.join(root, file), "utf8"),
+          "export const values = new Set([1, 2]);\n"
+        );
+        await writeFile(path.join(root, file), source);
+      }
+    }
   } finally {
     await rm(root, { force: true, recursive: true });
   }

@@ -25,7 +25,7 @@ const VALUE_FLAGS = new Set([
 // Split raw CLI args into oxlint options and lint targets, keeping any value
 // that belongs to a space-form value flag attached to that flag rather than
 // treating it as a target.
-export const partitionOxlintArgs = (args) => {
+export const partitionOxlintArgs = (args, keepOption = () => true) => {
   const options = [];
   const targets = [];
 
@@ -37,13 +37,14 @@ export const partitionOxlintArgs = (args) => {
       continue;
     }
 
-    options.push(arg);
-
-    const isPairedValueFlag = VALUE_FLAGS.has(arg) && !arg.includes("=");
-    const nextArg = args[index + 1];
-
-    if (isPairedValueFlag && nextArg !== undefined) {
-      options.push(nextArg);
+    const paired = VALUE_FLAGS.has(arg) && index + 1 < args.length;
+    if (keepOption(arg)) {
+      options.push(arg);
+      if (paired) {
+        options.push(args[index + 1]);
+      }
+    }
+    if (paired) {
       index += 1;
     }
   }
@@ -51,14 +52,14 @@ export const partitionOxlintArgs = (args) => {
   return { options, targets };
 };
 
-// A positional argument that is a pattern rather than a literal path: an
-// exclude (`!**/fixtures/*.js`) or a glob (`src/**/*.ts`). Both tools document
-// these, and neither can exist on disk, so nothing may check them with
-// `existsSync`.
-const GLOB_METACHARACTER_PATTERN = /[*?[\]{}]/u;
+// Oxfmt accepts both excludes (`!**/fixtures/*.js`) and globs (`src/**/*.ts`).
+export const GLOB_METACHARACTER_PATTERN = /[*?[\]{}]/u;
 
 export const isPatternTarget = (target) =>
   target.startsWith("!") || GLOB_METACHARACTER_PATTERN.test(target);
+
+export const isOxlintFixFlag = (arg) =>
+  ["--fix", "--fix-dangerously", "--fix-suggestions"].includes(arg);
 
 // Oxfmt honours a `!pattern` positional natively. Oxlint does not: measured on
 // 1.82.0, it neither errors nor excludes - it lints the file anyway - so the
@@ -72,11 +73,3 @@ export const oxlintExcludeArgs = (targets) =>
 
 export const pathTargets = (targets) =>
   targets.filter((target) => !target.startsWith("!"));
-
-// The same translation over a raw argument list, for the binaries that forward
-// their arguments to Oxlint. The partition keeps a value that follows a
-// space-form flag with its flag, so it is never mistaken for a target.
-export const withOxlintExcludes = (args) => {
-  const { options, targets } = partitionOxlintArgs(args);
-  return [...options, ...pathTargets(targets), ...oxlintExcludeArgs(targets)];
-};

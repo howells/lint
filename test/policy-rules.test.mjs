@@ -7,6 +7,7 @@ import boundaries from "../oxlint/boundaries.mjs";
 import core from "../oxlint/core.mjs";
 import gdp from "../oxlint/gdp.mjs";
 import next from "../oxlint/next.mjs";
+import owners from "../oxlint/owners.mjs";
 import playwright from "../oxlint/playwright.mjs";
 import react from "../oxlint/react.mjs";
 import shadcn from "../oxlint/shadcn.mjs";
@@ -208,6 +209,7 @@ test("every Oxlint preset puts the policy plugin in scope", () => {
     ["core", core],
     ["gdp", gdp],
     ["next", next],
+    ["owners", owners],
     ["playwright", playwright],
     ["react", react],
     ["shadcn", shadcn],
@@ -927,91 +929,6 @@ test("a within entry is the same directory written with a slash or a dot slash",
 
     assert.equal(ruleDiagnostics.length, 1);
     assert.match(ruleDiagnostics[0].filename, /packages\/utils\/index\.ts/);
-  } finally {
-    await rm(root, { force: true, recursive: true });
-  }
-});
-
-// The SonarJS plugin was retired in 3.0.0. Six of its rules read a dependency
-// manifest per directory through the resolver that writes a `console.debug`
-// line for every `catalog:` reference it cannot resolve against the catalog
-// source; in a catalogued monorepo that is one line per catalogued dependency
-// per lint run. Two of the six were on at error in the 2.2.0 lane
-// (`stable-tests` and `no-skipped-tests`; `no-implicit-dependencies`, the
-// obvious suspect, was off), which is why repos still on that version are noisy
-// and a repo on 3.3.3 is silent. Nothing in this lane reads a manifest any more;
-// these assertions are what keeps it that way, because the plugin would come
-// back through an Ultracite JS-plugin preset rather than through a change here.
-
-test("core sends owned jobs to their owner and leaves tests alone", async () => {
-  const root = await makeFixtureRoot();
-
-  try {
-    await writeFile(
-      path.join(root, "oxlint.config.mjs"),
-      `import core from ${JSON.stringify(corePresetUrl)};\n\nexport default { extends: [core] };\n`
-    );
-    const bypasses = [
-      'import { Exa } from "exa-js";',
-      'import { createTavilySearchTool } from "@mastra/tavily";',
-      'export { fal } from "@fal-ai/client";',
-      'import { model } from "@howells/ai/models";',
-      'export const search = "https://api.exa.ai/search";',
-      'export const cutout = "https://api.remove.bg/v1.0/removebg";',
-      'export const edit = "https://openrouter.ai/api/v1/images";',
-      'export const render = "https://OPENROUTER.ai/api/v1/images/?t=1";',
-      // oxlint-disable-next-line no-template-curly-in-string -- fixture source text.
-      "export const run = (id: string) => `https://queue.fal.run/${id}`;",
-      "export const client = new Exa(model);",
-    ].join("\n");
-    await writeFixture(root, "src/bypass.ts", `${bypasses}\n`);
-    await writeFixture(root, "src/bypass.test.ts", `${bypasses}\n`);
-    await writeFixture(
-      root,
-      "src/allowed.ts",
-      [
-        'import { fieldwork } from "@howells/fieldwork-sdk";',
-        'import { exa } from "@howells/fieldwork-sdk/exa";',
-        'export const docs = "https://docs.exa.ai/reference";',
-        'export const lookalike = "https://fal.run.example.com/x";',
-        'export const pricing = "https://openrouter.ai/api/v1/images/models";',
-        'export const chat = "https://openrouter.ai/api/v1/chat/completions";',
-        "export const web = fieldwork({ adapter: exa() });",
-      ].join("\n")
-    );
-
-    const result = await runOxlint(root);
-    const found = diagnosticsForRule(result.stdout, "howells(use-owner)");
-
-    assert.deepEqual(
-      found.map(({ filename }) => path.basename(filename)),
-      Array.from({ length: 9 }, () => "bypass.ts")
-    );
-    const messages = found.map(({ message }) => message).join("\n");
-    assert.match(
-      messages,
-      /@howells\/motif-sdk instead of calling openrouter\.ai\/api\/v1\/images/u
-    );
-    assert.match(
-      messages,
-      /@howells\/motif-sdk instead of calling api\.remove\.bg/u
-    );
-    assert.match(
-      messages,
-      /@howells\/fieldwork-sdk instead of importing "exa-js"/u
-    );
-    assert.match(
-      messages,
-      /@howells\/fieldwork-sdk instead of calling api\.exa\.ai/u
-    );
-    assert.match(
-      messages,
-      /@howells\/motif-sdk instead of calling queue\.fal\.run/u
-    );
-    assert.match(
-      messages,
-      /models\.ts instead of importing "@howells\/ai\/models"/u
-    );
   } finally {
     await rm(root, { force: true, recursive: true });
   }
