@@ -5,7 +5,7 @@
 - `@howells/lint/oxlint/core` - Node or non-React TypeScript.
 - `/oxlint/react`
 - `/oxlint/next`
-- `/oxlint/playwright` - an overlay for app end-to-end tests, or a standalone preset for a dedicated E2E package.
+- `/oxlint/playwright` - an [override for packages using both Vitest and Playwright](./consumer-wiring.md#vitest-and-playwright-in-one-package), or a standalone preset for a dedicated E2E package.
 - `/oxlint/owners` - optional [Howells provider checks](./owners.md) for a project that uses those SDKs.
 - `/oxlint/boundaries` - the workspace boundary rule alone, for configs that can't extend a standard preset.
 - `/oxlint/react-doctor-rules` - the React Doctor rule sets, for composing a config by hand.

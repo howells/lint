@@ -13,6 +13,29 @@ Core, React, Next and standalone Playwright warn above 600 lines of code by defa
 
 Projects using the [Howells provider list](./owners.md) add `owners` after their base preset in every relevant config. A plain preset leaves provider selection open. In a monorepo, use `extends: [core]` or the equivalent in nested configs. Re-exporting the whole preset there also sets root-only options such as `typeAware`, which Oxlint rejects when run from the root. Avoid pinning `--config` across packages with different policies.
 
+## Vitest and Playwright in one package
+
+Vitest rules match `*.spec.ts` files, including Playwright specs. If a Next.js app keeps its Playwright tests in `e2e/`, use this `oxlint.config.ts` in the app directory.
+
+```ts
+import next from "@howells/lint/oxlint/next";
+import {
+  playwrightJsPlugins,
+  playwrightOverride,
+} from "@howells/lint/oxlint/playwright";
+
+export default {
+  env: next.env,
+  extends: [next],
+  jsPlugins: playwrightJsPlugins,
+  overrides: [playwrightOverride(["e2e/**/*.{ts,tsx}"])],
+};
+```
+
+`jsPlugins` registers the Playwright plugin. The override applies its rules and turns off Vitest rules only for the matching files. Adjust the glob to match your browser tests. If you already have plugins or overrides, append the new entries to the existing arrays.
+
+In a package dedicated to Playwright, use the default export from `@howells/lint/oxlint/playwright` as the base preset.
+
 ## Config discovery
 
 `howells-oxfmt`, `howells-check` and `howells-fix` discover `oxfmt.config.*` upwards from the cwd and fall back to the packaged preset. An explicit `--config` on `howells-oxfmt` always wins; on `howells-check` and `howells-fix` the config flag is reserved for Oxlint.
