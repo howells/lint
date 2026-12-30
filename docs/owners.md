@@ -31,7 +31,9 @@ The [full list](../oxlint/owners.mjs) reports errors in production code. It exem
 | `@howells/envelope` | OpenRouter |
 | `@howells/stacksheet` | `@patternmode/stacksheet` |
 
-For example, `https://openrouter.ai/api/v1/images?size=large` reports. Chat, model lookups such as `/api/v1/images/models` and unrelated endpoints pass. A package that implements the SDK itself needs direct provider access. Keep its config on the base preset, or scope the exception to the exact adapter files in that package.
+For OpenRouter, `https://openrouter.ai/api/v1/images?size=large` reports. Chat, model lookups such as `/api/v1/images/models` and other OpenRouter endpoints pass.
+
+The listed fal packages and hosts match every use. The rule cannot tell which task a provider will run. Before migrating, check that the suggested SDK supports the operation. If one adapter legitimately needs direct access, document why and scope the exception to that adapter in the project's config. A package that implements the SDK itself can stay on the base preset.
 
 ## Use your own list
 
