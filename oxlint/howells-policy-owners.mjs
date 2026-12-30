@@ -1,20 +1,14 @@
-// Policy for jobs with one agreed owner. Each entry names what to use and the
-// packages and API hosts that go around it. The table a preset ships is in
-// `owned-jobs.mjs`; a consumer can pass its own.
-
-const HTTP_HOST_PATTERN = /^https?:\/\/(?<host>[^/:?#\s]+)/u;
-
-const hostOf = (text) =>
-  HTTP_HOST_PATTERN.exec(text)?.groups?.host?.toLowerCase();
+// Each job names one owner and the packages, hosts or endpoints that bypass it.
+// Presets use the table in `owned-jobs.mjs`. Consumers can supply their own.
 
 const isFromPackage = (specifier, name) =>
   specifier === name || specifier.startsWith(`${name}/`);
 
 /**
  * ESLint-style rule factory for `use-owner`. Reports an import of a package,
- * or a URL on an API host, that belongs to a job another package owns.
+ * or a URL on an API host or endpoint that another package owns.
  *
- * @param {{ options?: Array<{ owners?: Array<{ use: string, packages?: string[], hosts?: string[] }> }>, report: Function }} context
+ * @param {{ options?: Array<{ owners?: Array<{ use: string, packages?: string[], hosts?: string[], endpoints?: string[] }> }>, report: Function }} context
  */
 export function createUseOwnerRule(context) {
   const owners = context.options?.[0]?.owners ?? [];
@@ -40,14 +34,24 @@ export function createUseOwnerRule(context) {
   }
 
   function checkUrl(node, text) {
-    const host = hostOf(text);
-    if (!host) {
+    if (!/^https?:\/\//iu.test(text)) {
       return;
     }
-    const owner = owners.find(({ hosts = [] }) => hosts.includes(host));
+    const url = URL.parse(text);
+    if (!url) {
+      return;
+    }
+    const endpoint = url.hostname + url.pathname.replace(/\/$/u, "");
+    const owner = owners.find(
+      ({ hosts, endpoints }) =>
+        hosts?.includes(url.hostname) || endpoints?.includes(endpoint)
+    );
     if (owner) {
+      const target = owner.endpoints?.includes(endpoint)
+        ? endpoint
+        : url.hostname;
       context.report({
-        message: `${owner.use} instead of calling ${host}.`,
+        message: `${owner.use} instead of calling ${target}.`,
         node,
       });
     }

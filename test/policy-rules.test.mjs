@@ -958,6 +958,8 @@ test("core sends owned jobs to their owner and leaves tests alone", async () => 
       'import { model } from "@howells/ai/models";',
       'export const search = "https://api.exa.ai/search";',
       'export const cutout = "https://api.remove.bg/v1.0/removebg";',
+      'export const edit = "https://openrouter.ai/api/v1/images";',
+      'export const render = "https://OPENROUTER.ai/api/v1/images/?t=1";',
       // oxlint-disable-next-line no-template-curly-in-string -- fixture source text.
       "export const run = (id: string) => `https://queue.fal.run/${id}`;",
       "export const client = new Exa(model);",
@@ -972,6 +974,8 @@ test("core sends owned jobs to their owner and leaves tests alone", async () => 
         'import { exa } from "@howells/fieldwork-sdk/exa";',
         'export const docs = "https://docs.exa.ai/reference";',
         'export const lookalike = "https://fal.run.example.com/x";',
+        'export const pricing = "https://openrouter.ai/api/v1/images/models";',
+        'export const chat = "https://openrouter.ai/api/v1/chat/completions";',
         "export const web = fieldwork({ adapter: exa() });",
       ].join("\n")
     );
@@ -981,9 +985,13 @@ test("core sends owned jobs to their owner and leaves tests alone", async () => 
 
     assert.deepEqual(
       found.map(({ filename }) => path.basename(filename)),
-      Array.from({ length: 7 }, () => "bypass.ts")
+      Array.from({ length: 9 }, () => "bypass.ts")
     );
     const messages = found.map(({ message }) => message).join("\n");
+    assert.match(
+      messages,
+      /@howells\/motif-sdk instead of calling openrouter\.ai\/api\/v1\/images/u
+    );
     assert.match(
       messages,
       /@howells\/motif-sdk instead of calling api\.remove\.bg/u

@@ -326,7 +326,7 @@ const plugin = {
         type: "problem",
         docs: {
           description:
-            "Disallow a package or API host that goes around the one owner agreed for a job. Owners are supplied as options; with none the rule is inert.",
+            "Disallow a package, API host or endpoint that goes around the one owner agreed for a job. Owners are supplied as options; with none the rule is inert.",
         },
         messages: {},
         schema: [
@@ -338,6 +338,7 @@ const plugin = {
                 items: {
                   type: "object",
                   properties: {
+                    endpoints: { type: "array", items: { type: "string" } },
                     hosts: { type: "array", items: { type: "string" } },
                     packages: { type: "array", items: { type: "string" } },
                     use: { type: "string" },
